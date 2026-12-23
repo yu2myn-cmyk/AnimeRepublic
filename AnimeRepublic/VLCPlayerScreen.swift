@@ -191,6 +191,8 @@ struct VLCPlayerScreen: View {
     @State private var scrubValue: Double = 0
     @State private var showEpisodes = false
     @State private var landscape = true
+    @State private var speedBoostActive = false
+    @State private var speedBeforeBoost: Double = 1
 
     private let hideTimer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
@@ -219,7 +221,33 @@ struct VLCPlayerScreen: View {
             Color.clear
                 .contentShape(Rectangle())
                 .ignoresSafeArea()
-                .onTapGesture { toggleControls() }
+                .onTapGesture(count: 2, coordinateSpace: .local) { location in
+                    let forward = location.x >= UIScreen.main.bounds.width / 2
+                    controller.seek(to: controller.currentTime + (forward ? 15 : -15))
+                    bump()
+                }
+                .onTapGesture(count: 1) {
+                    controller.togglePlay()
+                    bump()
+                }
+                .simultaneousGesture(
+                    LongPressGesture(minimumDuration: 0.4, maximumDistance: 28)
+                        .sequenced(before: DragGesture(minimumDistance: 0))
+                        .onChanged { value in
+                            if case .second(true, _) = value, !speedBoostActive {
+                                speedBoostActive = true
+                                speedBeforeBoost = controller.speed
+                                controller.setSpeed(3)
+                                bump()
+                            }
+                        }
+                        .onEnded { _ in
+                            if speedBoostActive {
+                                speedBoostActive = false
+                                controller.setSpeed(speedBeforeBoost)
+                            }
+                        }
+                )
 
             if let error = controller.errorText {
                 VStack(spacing: 10) {
@@ -238,17 +266,6 @@ struct VLCPlayerScreen: View {
                 .opacity(showControls ? 1 : 0)
                 .animation(.easeInOut(duration: 0.2), value: showControls)
                 .allowsHitTesting(showControls)
-        }
-        .overlay(alignment: .topTrailing) {
-            Image("GreasyTVLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(height: 52)
-                .opacity(0.98)
-                .shadow(color: Color.black.opacity(0.55), radius: 4, x: 0, y: 1.5)
-                .padding(.top, 10)
-                .padding(.trailing, 14)
-                .allowsHitTesting(false)
         }
         .statusBarHidden(true)
         .onReceive(hideTimer) { _ in autoHideTick() }

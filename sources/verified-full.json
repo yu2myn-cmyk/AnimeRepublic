@@ -1,0 +1,56 @@
+[
+ {
+  "key": "guazimanhua",
+  "name": "瓜子漫画",
+  "version": "1.0.4",
+  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/guazi.js"
+ },
+ {
+  "key": "rumanhua_fixed_v15",
+  "name": "如漫画",
+  "version": "1.2.8",
+  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/rumanhua.js"
+ },
+ {
+  "key": "baozi_fixed",
+  "name": "包子漫画",
+  "version": "1.2.1",
+  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/baozi.js"
+ },
+ {
+  "key": "banana",
+  "name": "香蕉漫画",
+  "version": "1.0.4",
+  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/banana.js"
+ },
+ {
+  "key": "dongman_la",
+  "name": "动漫啦",
+  "version": "1.0.6",
+  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/dongmanla.js"
+ },
+ {
+  "key": "qq_comic_official_v1",
+  "name": "腾讯动漫",
+  "version": "1.0.3",
+  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/qqcomic.js"
+ },
+ {
+  "key": "jm",
+  "name": "禁漫天堂",
+  "version": "1.4.0",
+  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/jm.js"
+ },
+ {
+  "key": "zaimanhua",
+  "name": "再漫画",
+  "version": "1.0.2",
+  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/zaimanhua.js"
+ },
+ {
+  "key": "copy_manga",
+  "name": "拷贝漫画",
+  "version": "1.4.3",
+  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/copy_manga.js"
+ }
+]

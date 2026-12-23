@@ -669,6 +669,9 @@ struct AnimePlayerView: View {
     @State private var showLiveChannels = false
     @State private var showShareSheet = false
     @State private var centerToast: String?
+    // 长按加速
+    @State private var speedBoostActive = false
+    @State private var speedBeforeBoost: Double = 1
 
     init(request: PlayRequest, onClose: (() -> Void)? = nil) {
         self.request = request
@@ -751,27 +754,47 @@ struct AnimePlayerView: View {
             Color.black.ignoresSafeArea()
             playerSurface(size: size)
 
-            // 点击切控制条；滑动调亮度/音量/进度
+            // 全屏点击：单点=暂停/继续，左右双击=±15秒，长按=3倍速；滑动调亮度/音量/进度
             Color.clear
                 .contentShape(Rectangle())
                 .ignoresSafeArea()
-                .gesture(
-                    SpatialTapGesture()
-                        .onEnded { value in
-                            if locked {
-                                withAnimation(.easeOut(duration: 0.18)) { showUnlockHint.toggle() }
-                                return
-                            }
-                            let centerX = size.width / 2
-                            let centerY = size.height / 2
-                            let inCenter = abs(value.location.x - centerX) < 110 && abs(value.location.y - centerY) < 100
-                            if inCenter {
-                                let willPlay = !vm.isPlaying
-                                vm.togglePlay()
+                .onTapGesture(count: 2, coordinateSpace: .local) { location in
+                    guard !locked else {
+                        withAnimation(.easeOut(duration: 0.18)) { showUnlockHint.toggle() }
+                        return
+                    }
+                    let forward = location.x >= size.width / 2
+                    vm.seek(to: vm.currentTime + (forward ? 15 : -15))
+                    vm.bumpInteraction()
+                    showCenterToast(forward ? "快进 15 秒" : "快退 15 秒")
+                }
+                .onTapGesture(count: 1, coordinateSpace: .local) { _ in
+                    guard !locked else {
+                        withAnimation(.easeOut(duration: 0.18)) { showUnlockHint.toggle() }
+                        return
+                    }
+                    let willPlay = !vm.isPlaying
+                    vm.togglePlay()
+                    vm.bumpInteraction()
+                    showCenterToast(willPlay ? "开始播放" : "已暂停")
+                }
+                .simultaneousGesture(
+                    LongPressGesture(minimumDuration: 0.4, maximumDistance: 28)
+                        .sequenced(before: DragGesture(minimumDistance: 0))
+                        .onChanged { value in
+                            if case .second(true, _) = value, !locked, !speedBoostActive {
+                                speedBoostActive = true
+                                speedBeforeBoost = vm.speed
+                                vm.setSpeed(3)
                                 vm.bumpInteraction()
-                                showCenterToast(willPlay ? "开始播放" : "已暂停")
-                            } else {
-                                vm.toggleControls()
+                                showCenterToast("3× 加速中")
+                            }
+                        }
+                        .onEnded { _ in
+                            if speedBoostActive {
+                                speedBoostActive = false
+                                vm.setSpeed(speedBeforeBoost)
+                                showCenterToast("已恢复常速")
                             }
                         }
                 )
@@ -850,11 +873,6 @@ struct AnimePlayerView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
                     .allowsHitTesting(false)
             }
-        }
-        .overlay(alignment: .topTrailing) {
-            playerWatermark
-                .padding(.top, 10)
-                .padding(.trailing, 14)
         }
         .overlay(alignment: .trailing) {
             lockEdgeControl

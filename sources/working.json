@@ -1,0 +1,23 @@
+[
+ {
+  "key": "jm",
+  "name": "禁漫天堂",
+  "version": "1.4.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/jm.js",
+  "description": "official:jm.js"
+ },
+ {
+  "key": "zaimanhua",
+  "name": "再漫画",
+  "version": "1.0.2",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/zaimanhua.js",
+  "description": "official:zaimanhua.js"
+ },
+ {
+  "key": "copy_manga",
+  "name": "拷贝漫画",
+  "version": "1.4.3",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/copy_manga.js",
+  "description": "official:copy_manga.js"
+ }
+]

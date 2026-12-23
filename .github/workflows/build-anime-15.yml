@@ -1,0 +1,17 @@
+name: build-anime-15
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 构建动漫共和国（未签名 IPA）
+        run: |
+          chmod +x build.sh
+          ./build.sh
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeRepublic-unsigned-ipa
+          path: AnimeRepublic-unsigned.ipa
+          if-no-files-found: error

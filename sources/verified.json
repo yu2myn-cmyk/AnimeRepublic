@@ -40,17 +40,5 @@
   "name": "禁漫天堂",
   "version": "1.4.0",
   "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/jm.js"
- },
- {
-  "key": "zaimanhua",
-  "name": "再漫画",
-  "version": "1.0.2",
-  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/zaimanhua.js"
- },
- {
-  "key": "copy_manga",
-  "name": "拷贝漫画",
-  "version": "1.4.3",
-  "url": "https://cdn.jsdmirror.com/gh/yu2myn-cmyk/AnimeRepublic@main/sources/js/copy_manga.js"
  }
 ]

@@ -1,0 +1,961 @@
+[
+ {
+  "key": "copy_manga",
+  "name": "拷贝漫画",
+  "version": "1.4.3",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/copy_manga.js",
+  "description": "official:copy_manga.js"
+ },
+ {
+  "key": "copy_manga_multi_accounts",
+  "name": "拷贝漫画(多账号)",
+  "version": "1.4.1",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/copy_manga_multi_accounts.js",
+  "description": "official:copy_manga_multi_accounts.js"
+ },
+ {
+  "key": "Komiic",
+  "name": "Komiic",
+  "version": "1.0.3",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/komiic.js",
+  "description": "official:komiic.js"
+ },
+ {
+  "key": "baozi",
+  "name": "包子漫画",
+  "version": "1.1.6",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/baozi.js",
+  "description": "official:baozi.js"
+ },
+ {
+  "key": "picacg",
+  "name": "Picacg",
+  "version": "1.0.6",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/picacg.js",
+  "description": "official:picacg.js"
+ },
+ {
+  "key": "nhentai",
+  "name": "nhentai",
+  "version": "1.1.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/nhentai.js",
+  "description": "official:nhentai.js"
+ },
+ {
+  "key": "wnacg",
+  "name": "紳士漫畫",
+  "version": "1.0.6",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/wnacg.js",
+  "description": "official:wnacg.js"
+ },
+ {
+  "key": "ehentai",
+  "name": "ehentai",
+  "version": "1.1.8",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/ehentai.js",
+  "description": "official:ehentai.js"
+ },
+ {
+  "key": "jm",
+  "name": "禁漫天堂",
+  "version": "1.4.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/jm.js",
+  "description": "official:jm.js"
+ },
+ {
+  "key": "manga_dex",
+  "name": "MangaDex",
+  "version": "1.2.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/manga_dex.js",
+  "description": "official:manga_dex.js"
+ },
+ {
+  "key": "ikmmh",
+  "name": "爱看漫",
+  "version": "1.0.6",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/ikmmh.js",
+  "description": "official:ikmmh.js"
+ },
+ {
+  "key": "shonen_jump_plus",
+  "name": "少年ジャンプ＋",
+  "version": "1.1.1",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/shonen_jump_plus.js",
+  "description": "official:shonen_jump_plus.js"
+ },
+ {
+  "key": "hitomi",
+  "name": "hitomi.la",
+  "version": "1.1.2",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/hitomi.js",
+  "description": "official:hitomi.js"
+ },
+ {
+  "key": "comick",
+  "name": "comick",
+  "version": "1.2.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/comick.js",
+  "description": "official:comick.js"
+ },
+ {
+  "key": "ykmh",
+  "name": "优酷漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/ykmh.js",
+  "description": "official:ykmh.js"
+ },
+ {
+  "key": "zaimanhua",
+  "name": "再漫画",
+  "version": "1.0.2",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/zaimanhua.js",
+  "description": "official:zaimanhua.js"
+ },
+ {
+  "key": "ManHuaGui",
+  "name": "漫画柜",
+  "version": "1.2.1",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/manhuagui.js",
+  "description": "official:manhuagui.js"
+ },
+ {
+  "key": "manwaba",
+  "name": "漫蛙吧",
+  "version": "1.0.2",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/manwaba.js",
+  "description": "official:manwaba.js"
+ },
+ {
+  "key": "lanraragi",
+  "name": "Lanraragi",
+  "version": "1.1.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/lanraragi.js",
+  "description": "official:lanraragi.js"
+ },
+ {
+  "key": "komga",
+  "name": "Komga",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/komga.js",
+  "description": "official:komga.js"
+ },
+ {
+  "key": "comic_walker",
+  "name": "カドコミ",
+  "version": "1.0.1",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/comic_walker.js",
+  "description": "official:comic_walker.js"
+ },
+ {
+  "key": "mh1234",
+  "name": "漫画1234",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/mh1234.js",
+  "description": "official:mh1234.js"
+ },
+ {
+  "key": "ccc",
+  "name": "CCC追漫台",
+  "version": "1.0.1",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/ccc.js",
+  "description": "official:ccc.js"
+ },
+ {
+  "key": "goda",
+  "name": "GoDa漫画",
+  "version": "1.2.1",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/goda.js",
+  "description": "official:goda.js"
+ },
+ {
+  "key": "mh18",
+  "name": "18漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/mh18.js",
+  "description": "official:mh18.js"
+ },
+ {
+  "key": "mxs",
+  "name": "漫小肆",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/mxs.js",
+  "description": "official:mxs.js"
+ },
+ {
+  "key": "manhuaren",
+  "name": "漫画人",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/manhuaren.js",
+  "description": "official:manhuaren.js"
+ },
+ {
+  "key": "hcomic",
+  "name": "H-Comic",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/hcomic.js",
+  "description": "official:hcomic.js"
+ },
+ {
+  "key": "jcomic",
+  "name": "jcomic.net",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/jcomic.js",
+  "description": "official:jcomic.js"
+ },
+ {
+  "key": "hot_manga",
+  "name": "热辣漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/hot_manga.js",
+  "description": "official:hot_manga.js"
+ },
+ {
+  "key": "kavita",
+  "name": "Kavita",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/kavita.js",
+  "description": "official:kavita.js"
+ },
+ {
+  "key": "happy",
+  "name": "嗨皮漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/happy.js",
+  "description": "official:happy.js"
+ },
+ {
+  "key": "mycomic",
+  "name": "MYCOMIC",
+  "version": "1.1.0",
+  "url": "https://cdn.jsdelivr.net/gh/venera-app/venera-configs@main/mycomic.js",
+  "description": "official:mycomic.js"
+ },
+ {
+  "key": "bainianmh",
+  "name": "百年漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/bainianmh.js",
+  "description": "next:bainianmh.js"
+ },
+ {
+  "key": "baihehui",
+  "name": "百合会",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/baihehui.js",
+  "description": "next:baihehui.js"
+ },
+ {
+  "key": "goda_next",
+  "name": "GoDa漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/goda.js",
+  "description": "next:goda.js"
+ },
+ {
+  "key": "happy_next",
+  "name": "嗨皮漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/happy.js",
+  "description": "next:happy.js"
+ },
+ {
+  "key": "jcomic_next",
+  "name": "JComic",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/jcomic.js",
+  "description": "next:jcomic.js"
+ },
+ {
+  "key": "mycomic_next",
+  "name": "MYCOMIC",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mycomic.js",
+  "description": "next:mycomic.js"
+ },
+ {
+  "key": "shonen_jump_plus_next",
+  "name": "少年Jump+",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/shonen_jump_plus.js",
+  "description": "next:shonen_jump_plus.js"
+ },
+ {
+  "key": "copy_manga_next",
+  "name": "拷贝漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/copy_manga.js",
+  "description": "next:copy_manga.js"
+ },
+ {
+  "key": "ikmmh_next",
+  "name": "爱看漫",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/ikmmh.js",
+  "description": "next:ikmmh.js"
+ },
+ {
+  "key": "picacg_next",
+  "name": "PicACG",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/picacg.js",
+  "description": "next:picacg.js"
+ },
+ {
+  "key": "manwaba_next",
+  "name": "漫蛙吧",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/manwaba.js",
+  "description": "next:manwaba.js"
+ },
+ {
+  "key": "manhuaren_next",
+  "name": "漫画人",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/manhuaren.js",
+  "description": "next:manhuaren.js"
+ },
+ {
+  "key": "mh1234_next",
+  "name": "漫画1234",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mh1234.js",
+  "description": "next:mh1234.js"
+ },
+ {
+  "key": "mxs_next",
+  "name": "漫小肆",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mxs.js",
+  "description": "next:mxs.js"
+ },
+ {
+  "key": "manhuagui",
+  "name": "漫画柜",
+  "version": "1.2.1",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/manhuagui.js",
+  "description": "next:manhuagui.js"
+ },
+ {
+  "key": "comick_next",
+  "name": "Comick",
+  "version": "1.2.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/comick.js",
+  "description": "next:comick.js"
+ },
+ {
+  "key": "ykmh_next",
+  "name": "优酷漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/ykmh.js",
+  "description": "next:ykmh.js"
+ },
+ {
+  "key": "mangadex",
+  "name": "MangaDex",
+  "version": "1.2.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mangadex.js",
+  "description": "next:mangadex.js"
+ },
+ {
+  "key": "baozi_next",
+  "name": "包子漫画",
+  "version": "1.1.6",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/baozi.js",
+  "description": "next:baozi.js"
+ },
+ {
+  "key": "ccc_next",
+  "name": "CCC追漫台",
+  "version": "1.0.1",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/ccc.js",
+  "description": "next:ccc.js"
+ },
+ {
+  "key": "comic_walker_next",
+  "name": "カドコミ",
+  "version": "1.0.1",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/comic_walker.js",
+  "description": "next:comic_walker.js"
+ },
+ {
+  "key": "dm5",
+  "name": "动漫屋",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/dm5.js",
+  "description": "next:dm5.js"
+ },
+ {
+  "key": "haoduoman",
+  "name": "好多漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/haoduoman.js",
+  "description": "next:haoduoman.js"
+ },
+ {
+  "key": "kanman",
+  "name": "看漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/kanman.js",
+  "description": "next:kanman.js"
+ },
+ {
+  "key": "zaimanhua_next",
+  "name": "再漫画",
+  "version": "1.0.2",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/zaimanhua.js",
+  "description": "next:zaimanhua.js"
+ },
+ {
+  "key": "komiic",
+  "name": "Komiic",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/komiic.js",
+  "description": "next:komiic.js"
+ },
+ {
+  "key": "yymanhua",
+  "name": "YY漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/yymanhua.js",
+  "description": "next:yymanhua.js"
+ },
+ {
+  "key": "guiluoli",
+  "name": "桂露莉漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/guiluoli.js",
+  "description": "next:guiluoli.js"
+ },
+ {
+  "key": "dumanwu",
+  "name": "读漫屋",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/dumanwu.js",
+  "description": "next:dumanwu.js"
+ },
+ {
+  "key": "mangabz",
+  "name": "Mangabz",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mangabz.js",
+  "description": "next:mangabz.js"
+ },
+ {
+  "key": "mh160",
+  "name": "漫画160",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mh160.js",
+  "description": "next:mh160.js"
+ },
+ {
+  "key": "mh36",
+  "name": "36漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mh36.js",
+  "description": "next:mh36.js"
+ },
+ {
+  "key": "xmanhua",
+  "name": "X漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/xmanhua.js",
+  "description": "next:xmanhua.js"
+ },
+ {
+  "key": "colamanga",
+  "name": "Colamanga",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/colamanga.js",
+  "description": "next:colamanga.js"
+ },
+ {
+  "key": "nhentai_next",
+  "name": "nhentai",
+  "version": "1.1.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/nhentai.js",
+  "description": "next:nhentai.js"
+ },
+ {
+  "key": "wnacg_next",
+  "name": "紳士漫畫",
+  "version": "1.0.5",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/wnacg.js",
+  "description": "next:wnacg.js"
+ },
+ {
+  "key": "ehentai_next",
+  "name": "ehentai",
+  "version": "1.2.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/ehentai.js",
+  "description": "next:ehentai.js"
+ },
+ {
+  "key": "jm_next",
+  "name": "禁漫天堂",
+  "version": "1.4.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/jm.js",
+  "description": "next:jm.js"
+ },
+ {
+  "key": "hitomi_next",
+  "name": "hitomi.la",
+  "version": "1.1.2",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/hitomi.js",
+  "description": "next:hitomi.js"
+ },
+ {
+  "key": "hcomic_next",
+  "name": "H-Comic",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/hcomic.js",
+  "description": "next:hcomic.js"
+ },
+ {
+  "key": "mh18_next",
+  "name": "18漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mh18.js",
+  "description": "next:mh18.js"
+ },
+ {
+  "key": "hot_manga_next",
+  "name": "热辣漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/hot_manga.js",
+  "description": "next:hot_manga.js"
+ },
+ {
+  "key": "ttkmh",
+  "name": "天天看漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/ttkmh.js",
+  "description": "next:ttkmh.js"
+ },
+ {
+  "key": "dashumanhua",
+  "name": "大树漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/dashumanhua.js",
+  "description": "next:dashumanhua.js"
+ },
+ {
+  "key": "manhuayu",
+  "name": "漫画鱼",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/manhuayu.js",
+  "description": "next:manhuayu.js"
+ },
+ {
+  "key": "rumanhua",
+  "name": "入漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/rumanhua.js",
+  "description": "next:rumanhua.js"
+ },
+ {
+  "key": "pufeimh",
+  "name": "扑飞漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/pufeimh.js",
+  "description": "next:pufeimh.js"
+ },
+ {
+  "key": "bainianmh2",
+  "name": "百年漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/bainianmh2.js",
+  "description": "next:bainianmh2.js"
+ },
+ {
+  "key": "haoduoman2",
+  "name": "好多漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/haoduoman2.js",
+  "description": "next:haoduoman2.js"
+ },
+ {
+  "key": "happy2",
+  "name": "嗨皮漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/happy2.js",
+  "description": "next:happy2.js"
+ },
+ {
+  "key": "baozi2",
+  "name": "包子漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/baozi2.js",
+  "description": "next:baozi2.js"
+ },
+ {
+  "key": "manhuaguitw",
+  "name": "漫画柜繁体",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/manhuaguitw.js",
+  "description": "next:manhuaguitw.js"
+ },
+ {
+  "key": "migudm",
+  "name": "咪咕动漫",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/migudm.js",
+  "description": "next:migudm.js"
+ },
+ {
+  "key": "dmzj",
+  "name": "动漫之家",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/dmzj.js",
+  "description": "next:dmzj.js"
+ },
+ {
+  "key": "gufengmh",
+  "name": "古风漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/gufengmh.js",
+  "description": "next:gufengmh.js"
+ },
+ {
+  "key": "u17",
+  "name": "有妖气",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/u17.js",
+  "description": "next:u17.js"
+ },
+ {
+  "key": "mangadex2",
+  "name": "MangaDex",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mangadex2.js",
+  "description": "next:mangadex2.js"
+ },
+ {
+  "key": "komiic2",
+  "name": "Komiic",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/komiic2.js",
+  "description": "next:komiic2.js"
+ },
+ {
+  "key": "acg456",
+  "name": "ACG456",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/acg456.js",
+  "description": "next:acg456.js"
+ },
+ {
+  "key": "acgncc",
+  "name": "ACGN漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/acgncc.js",
+  "description": "next:acgncc.js"
+ },
+ {
+  "key": "bilimanga",
+  "name": "哔哩哔哩漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/bilimanga.js",
+  "description": "next:bilimanga.js"
+ },
+ {
+  "key": "bukamh",
+  "name": "布卡漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/bukamh.js",
+  "description": "next:bukamh.js"
+ },
+ {
+  "key": "cartoonmad",
+  "name": "CartoonMad",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/cartoonmad.js",
+  "description": "next:cartoonmad.js"
+ },
+ {
+  "key": "chuixuemh",
+  "name": "吹雪漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/chuixuemh.js",
+  "description": "next:chuixuemh.js"
+ },
+ {
+  "key": "chuiyao",
+  "name": "吹妖漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/chuiyao.js",
+  "description": "next:chuiyao.js"
+ },
+ {
+  "key": "dashumanhua2",
+  "name": "大树漫画备用",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/dashumanhua2.js",
+  "description": "next:dashumanhua2.js"
+ },
+ {
+  "key": "dingmanhua",
+  "name": "丁漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/dingmanhua.js",
+  "description": "next:dingmanhua.js"
+ },
+ {
+  "key": "dogemanga",
+  "name": "Dogemanga",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/dogemanga.js",
+  "description": "next:dogemanga.js"
+ },
+ {
+  "key": "dumanwuorg",
+  "name": "读漫屋",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/dumanwuorg.js",
+  "description": "next:dumanwuorg.js"
+ },
+ {
+  "key": "feixuemh",
+  "name": "飞雪漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/feixuemh.js",
+  "description": "next:feixuemh.js"
+ },
+ {
+  "key": "fmh",
+  "name": "FMH漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/fmh.js",
+  "description": "next:fmh.js"
+ },
+ {
+  "key": "gamersky",
+  "name": "GamerSky",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/gamersky.js",
+  "description": "next:gamersky.js"
+ },
+ {
+  "key": "guomanwang",
+  "name": "国漫网",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/guomanwang.js",
+  "description": "next:guomanwang.js"
+ },
+ {
+  "key": "hanhuaba",
+  "name": "韩话吧",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/hanhuaba.js",
+  "description": "next:hanhuaba.js"
+ },
+ {
+  "key": "hhxxee",
+  "name": "HHXXEE",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/hhxxee.js",
+  "description": "next:hhxxee.js"
+ },
+ {
+  "key": "hotmanga",
+  "name": "热辣漫画备用",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/hotmanga.js",
+  "description": "next:hotmanga.js"
+ },
+ {
+  "key": "ikanman",
+  "name": "爱看漫",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/ikanman.js",
+  "description": "next:ikanman.js"
+ },
+ {
+  "key": "ikanmantw",
+  "name": "爱看漫繁体",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/ikanmantw.js",
+  "description": "next:ikanmantw.js"
+ },
+ {
+  "key": "jisumh",
+  "name": "极速漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/jisumh.js",
+  "description": "next:jisumh.js"
+ },
+ {
+  "key": "jpm1234",
+  "name": "JPM1234",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/jpm1234.js",
+  "description": "next:jpm1234.js"
+ },
+ {
+  "key": "klmanga",
+  "name": "KL漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/klmanga.js",
+  "description": "next:klmanga.js"
+ },
+ {
+  "key": "mangaread",
+  "name": "MangaRead",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mangaread.js",
+  "description": "next:mangaread.js"
+ },
+ {
+  "key": "manhuadb",
+  "name": "漫画DB",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/manhuadb.js",
+  "description": "next:manhuadb.js"
+ },
+ {
+  "key": "manhuatai",
+  "name": "漫画台",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/manhuatai.js",
+  "description": "next:manhuatai.js"
+ },
+ {
+  "key": "mh360",
+  "name": "360漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mh360.js",
+  "description": "next:mh360.js"
+ },
+ {
+  "key": "mh57",
+  "name": "MH57",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mh57.js",
+  "description": "next:mh57.js"
+ },
+ {
+  "key": "mh522",
+  "name": "522漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mh522.js",
+  "description": "next:mh522.js"
+ },
+ {
+  "key": "mh92",
+  "name": "92漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mh92.js",
+  "description": "next:mh92.js"
+ },
+ {
+  "key": "mkzhan",
+  "name": "快看漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mkzhan.js",
+  "description": "next:mkzhan.js"
+ },
+ {
+  "key": "mkzhanw",
+  "name": "MKZHANW",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mkzhanw.js",
+  "description": "next:mkzhanw.js"
+ },
+ {
+  "key": "mumumh",
+  "name": "梦游漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mumumh.js",
+  "description": "next:mumumh.js"
+ },
+ {
+  "key": "mxqf",
+  "name": "MX趣",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/mxqf.js",
+  "description": "next:mxqf.js"
+ },
+ {
+  "key": "qimanwu",
+  "name": "奇漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/qimanwu.js",
+  "description": "next:qimanwu.js"
+ },
+ {
+  "key": "qimiaomh",
+  "name": "奇妙漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/qimiaomh.js",
+  "description": "next:qimiaomh.js"
+ },
+ {
+  "key": "roumh",
+  "name": "Rou韩漫",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/roumh.js",
+  "description": "next:roumh.js"
+ },
+ {
+  "key": "sfacg",
+  "name": "SF轻小说",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/sfacg.js",
+  "description": "next:sfacg.js"
+ },
+ {
+  "key": "sisimanhua",
+  "name": "西西漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/sisimanhua.js",
+  "description": "next:sisimanhua.js"
+ },
+ {
+  "key": "soudongman",
+  "name": "搜动漫",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/soudongman.js",
+  "description": "next:soudongman.js"
+ },
+ {
+  "key": "xianman123",
+  "name": "仙漫网",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/xianman123.js",
+  "description": "next:xianman123.js"
+ },
+ {
+  "key": "xmanhua2",
+  "name": "X漫画备用",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/xmanhua2.js",
+  "description": "next:xmanhua2.js"
+ },
+ {
+  "key": "yibenmanhua",
+  "name": "一本漫画",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/yibenmanhua.js",
+  "description": "next:yibenmanhua.js"
+ },
+ {
+  "key": "youdm",
+  "name": "优动漫",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/youdm.js",
+  "description": "next:youdm.js"
+ },
+ {
+  "key": "yymanhua2",
+  "name": "YY漫画备用",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/yymanhua2.js",
+  "description": "next:yymanhua2.js"
+ },
+ {
+  "key": "zymk",
+  "name": "知音漫客",
+  "version": "1.0.0",
+  "url": "https://cdn.jsdelivr.net/gh/weihanlong267-spec/Venera-Next-sources@main/zymk.js",
+  "description": "next:zymk.js"
+ }
+]

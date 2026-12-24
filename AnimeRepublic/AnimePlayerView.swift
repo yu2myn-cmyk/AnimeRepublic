@@ -168,12 +168,14 @@ final class AnimePlayerViewModel: ObservableObject {
     /// 开始长按加速：只做「一次」rate 切换。
     /// 连续多次改 rate（哪怕间隔 45ms）会让 HLS 反复重开当前分片，
     /// 表现就是画面在同一个 1 秒左右的片段里来回重复、加速也像失效。
-    func beginBoost() {
-        guard !isBoosting, !isLoading, player.currentItem != nil else { return }
+    @discardableResult
+    func beginBoost() -> Bool {
+        guard !isBoosting, !isLoading, player.currentItem != nil else { return false }
         isBoosting = true
         speedBeforeBoost = speed
         speed = 3.0
         applyRateIfPossible(3.0)
+        return true
     }
 
     /// 结束长按加速，回到按住前的速度
@@ -850,9 +852,10 @@ struct AnimePlayerView: View {
                     if pressing {
                         boostWorkItem?.cancel()
                         let task = DispatchWorkItem {
-                            guard !speedBoostActive, !vm.isLoading else { return }
+                            guard !speedBoostActive else { return }
+                            // 真正进入加速状态才提示，避免「显示加速中但其实没生效」
+                            guard vm.beginBoost() else { return }
                             speedBoostActive = true
-                            vm.beginBoost()
                             showCenterToast("3× 加速中")
                         }
                         boostWorkItem = task

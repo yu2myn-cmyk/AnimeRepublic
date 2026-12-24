@@ -304,6 +304,9 @@ struct AnimeSettingsView: View {
     @State private var showTip = false
     @State private var showSubscriptions = false
     @State private var showLiveSubscriptions = false
+    @State private var showDirectLink = false
+    @State private var pendingDirectURL: String?
+    @State private var directRequest: PlayRequest?
     @State private var pendingLang: AppLanguage?
     @State private var showLangConfirm = false
     @State private var showEditProfile = false
@@ -358,6 +361,17 @@ struct AnimeSettingsView: View {
                                 settingsRow(icon: "tv", color: .white,
                                             title: L("直播订阅"),
                                             detail: "\(store.liveSubscriptions.count) 个")
+                            }
+                            .buttonStyle(.plain)
+
+                            settingsDivider
+
+                            Button {
+                                showDirectLink = true
+                            } label: {
+                                settingsRow(icon: "link", color: .white,
+                                            title: L("直链播放"),
+                                            detail: L("4K / 本地文件"))
                             }
                             .buttonStyle(.plain)
                         }
@@ -478,6 +492,20 @@ struct AnimeSettingsView: View {
             .environmentObject(store)
             .environmentObject(toast)
         }
+        .sheet(isPresented: $showDirectLink, onDismiss: {
+            if let url = pendingDirectURL {
+                pendingDirectURL = nil
+                playDirectLink(url)
+            }
+        }) {
+            DirectLinkSheet { url in
+                pendingDirectURL = url
+                showDirectLink = false
+            }
+        }
+        .fullScreenCover(item: $directRequest) { req in
+            AnimePlayerView(request: req, onClose: { directRequest = nil })
+        }
         .alert(L("切换语言"), isPresented: $showLangConfirm) {
             Button(L("取消"), role: .cancel) { pendingLang = nil }
             Button(L("切换")) {
@@ -547,6 +575,23 @@ struct AnimeSettingsView: View {
         }
         .padding(.top, 4)
         .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private func playDirectLink(_ raw: String) {
+        let url = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !url.isEmpty else { return }
+        var name = L("直链播放")
+        if let u = URL(string: url) {
+            let last = u.lastPathComponent.removingPercentEncoding ?? u.lastPathComponent
+            if !last.isEmpty { name = last }
+        }
+        let source = AnimeSource(id: "direct|\(url)", name: L("直链"), play: "direct", quality: "",
+                                 episodes: [name], directURLs: [url])
+        AnimeAppDelegate.orientationLock = .landscapeRight
+        AnimeOrientation.force(.landscapeRight)
+        directRequest = PlayRequest(animeId: "direct|\(url)", animeName: name, pic: "",
+                                    source: source, startIndex: 0, resumePosition: 0,
+                                    saveHistory: false)
     }
 
     private var quickLinks: some View {
@@ -1093,6 +1138,74 @@ struct UserProfileEditSheet: View {
                     dismiss()
                 } else {
                     toast.show(profile.errorText ?? "保存失败")
+                }
+            }
+        }
+    }
+}
+
+struct DirectLinkSheet: View {
+    var onPlay: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @AppStorage("anime.directLinks") private var historyRaw = ""
+
+    private var history: [String] {
+        historyRaw.split(separator: "\n").map(String.init).filter { !$0.isEmpty }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("https://…  .mp4 / .m3u8", text: $text)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                } header: {
+                    Text(L("播放地址"))
+                } footer: {
+                    Text(L("填 4K 或本地文件的直链，支持 mp4 / m3u8"))
+                }
+
+                Section {
+                    Button {
+                        let url = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !url.isEmpty else { return }
+                        var list = history.filter { $0 != url }
+                        list.insert(url, at: 0)
+                        historyRaw = list.prefix(8).joined(separator: "\n")
+                        dismiss()
+                        onPlay(url)
+                    } label: {
+                        Text(L("播放")).frame(maxWidth: .infinity)
+                    }
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+
+                if !history.isEmpty {
+                    Section {
+                        ForEach(history, id: \.self) { item in
+                            Button {
+                                dismiss()
+                                onPlay(item)
+                            } label: {
+                                Text(item)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .foregroundStyle(.primary)
+                            }
+                        }
+                    } header: {
+                        Text(L("最近播放"))
+                    }
+                }
+            }
+            .navigationTitle(L("直链播放"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("取消")) { dismiss() }
                 }
             }
         }

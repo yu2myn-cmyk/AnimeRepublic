@@ -1,0 +1,17 @@
+name: build-anime-14
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: build-ipa
+        run: |
+          chmod +x build.sh
+          ./build.sh
+      - name: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeRepublic-unsigned-ipa
+          path: AnimeRepublic-unsigned.ipa
+          if-no-files-found: error

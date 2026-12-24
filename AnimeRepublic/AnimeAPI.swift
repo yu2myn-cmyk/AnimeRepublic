@@ -409,6 +409,14 @@ enum AnimeAPI {
         return 0
     }
 
+    /// 编码优先级：同分辨率下 H265(HEVC) 优先，码率更省、暗部更干净
+    static func codecRank(_ codec: String) -> Int {
+        let c = codec.uppercased().replacingOccurrences(of: "-", with: "")
+        if c.contains("265") || c.contains("HEVC") { return 3 }
+        if c.contains("264") || c.contains("AVC") { return 1 }
+        return 2
+    }
+
     static func qualityName(_ q: AnimeQuality) -> String {
         let name = q.label.isEmpty ? "默认" : q.label
         if q.codec.uppercased() == "H265" && !name.uppercased().contains("265") {
@@ -468,13 +476,27 @@ enum AnimeAPI {
             full = full.replacingOccurrences(of: "new.ddmm.hzhcbkj.cn", with: "m3bkbfdm.hzhcbkj.cn")
             guard full.hasPrefix("http") else { continue }
             let desc = str(row["desc"]).trimmingCharacters(in: .whitespaces)
-            list.append(AnimeQuality(label: desc.isEmpty ? "默认" : desc,
+            let codec = str(row["vcodec"])
+            var label = desc.isEmpty ? "默认" : desc
+            if codecRank(codec) == 3 && !label.uppercased().contains("265") {
+                label += " · H265"
+            }
+            list.append(AnimeQuality(label: label,
                                      title: str(row["title"]),
                                      url: full,
-                                     codec: str(row["vcodec"]),
+                                     codec: codec,
                                      fmt: str(row["format"])))
         }
-        list.sort { qualityRank($0.label) > qualityRank($1.label) }
+        // 同分辨率下 H265 排前面，默认播放就选到 H265 线路
+        list.sort { a, b in
+            let ra = qualityRank(a.label)
+            let rb = qualityRank(b.label)
+            if ra != rb { return ra > rb }
+            let ca = codecRank(a.codec)
+            let cb = codecRank(b.codec)
+            if ca != cb { return ca > cb }
+            return false
+        }
         lock.lock()
         addrCache.set(key: token, value: list, now: now)
         lock.unlock()

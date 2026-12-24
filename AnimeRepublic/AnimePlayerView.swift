@@ -156,31 +156,43 @@ final class AnimePlayerViewModel: ObservableObject {
 
     func setSpeed(_ value: Double) {
         speed = value
-        if isPlaying { player.rate = Float(value) }
+        applyRateIfPossible(Float(value))
     }
 
-    private var speedRampToken = 0
+    // MARK: 长按变速
 
-    /// 平滑变速：逐级改 rate，避免一次跳变造成的卡顿/断音
-    func rampSpeed(to target: Double, from start: Double, steps: Int = 4) {
-        speedRampToken += 1
-        let token = speedRampToken
-        if steps <= 1 || abs(start - target) < 0.01 {
-            speed = target
-            if isPlaying { player.rate = Float(target) }
-            return
-        }
-        for i in 1...steps {
-            let value = start + (target - start) * Double(i) / Double(steps)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.045 * Double(i)) { [weak self] in
-                guard let self, self.speedRampToken == token else { return }
-                if i == steps {
-                    self.speed = target
-                    if self.isPlaying { self.player.rate = Float(target) }
-                } else if self.isPlaying {
-                    self.player.rate = Float(value)
-                }
-            }
+    /// 长按加速是否正在生效
+    private(set) var isBoosting = false
+    private var speedBeforeBoost: Double = 1.0
+
+    /// 开始长按加速：只做「一次」rate 切换。
+    /// 连续多次改 rate（哪怕间隔 45ms）会让 HLS 反复重开当前分片，
+    /// 表现就是画面在同一个 1 秒左右的片段里来回重复、加速也像失效。
+    func beginBoost() {
+        guard !isBoosting, !isLoading, player.currentItem != nil else { return }
+        isBoosting = true
+        speedBeforeBoost = speed
+        speed = 3.0
+        applyRateIfPossible(3.0)
+    }
+
+    /// 结束长按加速，回到按住前的速度
+    func endBoost() {
+        guard isBoosting else { return }
+        isBoosting = false
+        let target = speedBeforeBoost
+        speed = target
+        applyRateIfPossible(Float(target))
+    }
+
+    /// 只在播放器真正在播并且已就绪时才改 rate；
+    /// 未就绪时先写 defaultRate，等 item ready 后由状态回调补上，避免“按住没反应”。
+    private func applyRateIfPossible(_ value: Float) {
+        player.defaultRate = value
+        guard isPlaying, player.rate != 0 else { return }
+        guard let item = player.currentItem, item.status == .readyToPlay else { return }
+        if abs(player.rate - value) > 0.001 {
+            player.rate = value
         }
     }
 
@@ -583,7 +595,7 @@ final class AnimePlayerViewModel: ObservableObject {
                     self.mediaProxy = localProxy
                     let asset = AVURLAsset(url: playURL, options: options)
                     let item = AVPlayerItem(asset: asset)
-                    item.preferredForwardBufferDuration = 6
+                    item.preferredForwardBufferDuration = 12
                     // 变速不变调
                     item.audioTimePitchAlgorithm = .spectral
                     self.observe(item: item)
@@ -612,6 +624,10 @@ final class AnimePlayerViewModel: ObservableObject {
         statusObserver = item.observe(\.status, options: [.new]) { [weak self] item, _ in
             DispatchQueue.main.async {
                 guard let self else { return }
+                if item.status == .readyToPlay {
+                    // 进入播放器后马上长按的情况：就绪后再把速率补上
+                    self.applyRateIfPossible(Float(self.speed))
+                }
                 if item.status == .failed {
                     self.isLoading = false
                     // AVPlayer 加载失败时自动回退到内置 VLCKit，尽量兼容更多格式/编码
@@ -708,7 +724,7 @@ struct AnimePlayerView: View {
     @State private var centerToast: String?
     // 长按加速
     @State private var speedBoostActive = false
-    @State private var speedBeforeBoost: Double = 1
+    @State private var boostWorkItem: DispatchWorkItem?
 
     init(request: PlayRequest, onClose: (() -> Void)? = nil) {
         self.request = request
@@ -776,6 +792,14 @@ struct AnimePlayerView: View {
         }
     }
 
+    /// 结束长按加速（松手、被拖拽打断、锁定都会走到这里）
+    private func endSpeedBoost() {
+        guard speedBoostActive else { return }
+        speedBoostActive = false
+        vm.endBoost()
+        showCenterToast("已恢复常速")
+    }
+
     private func showCenterToast(_ text: String) {
         withAnimation(.easeOut(duration: 0.15)) { centerToast = text }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
@@ -821,25 +845,24 @@ struct AnimePlayerView: View {
                     }
                     vm.toggleControls()
                 }
-                .simultaneousGesture(
-                    LongPressGesture(minimumDuration: 0.4, maximumDistance: 28)
-                        .sequenced(before: DragGesture(minimumDistance: 0))
-                        .onChanged { value in
-                            if case .second(true, _) = value, !locked, !speedBoostActive {
-                                speedBoostActive = true
-                                speedBeforeBoost = vm.speed
-                                vm.rampSpeed(to: 3.0, from: vm.speed)
-                                showCenterToast("3× 加速中")
-                            }
+                .onLongPressGesture(minimumDuration: 0.35, maximumDistance: 40, pressing: { pressing in
+                    guard !locked else { return }
+                    if pressing {
+                        boostWorkItem?.cancel()
+                        let task = DispatchWorkItem {
+                            guard !speedBoostActive, !vm.isLoading else { return }
+                            speedBoostActive = true
+                            vm.beginBoost()
+                            showCenterToast("3× 加速中")
                         }
-                        .onEnded { _ in
-                            if speedBoostActive {
-                                speedBoostActive = false
-                                vm.rampSpeed(to: speedBeforeBoost, from: 3.0)
-                                showCenterToast("已恢复常速")
-                            }
-                        }
-                )
+                        boostWorkItem = task
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: task)
+                    } else {
+                        boostWorkItem?.cancel()
+                        boostWorkItem = nil
+                        endSpeedBoost()
+                    }
+                }, perform: {})
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 14, coordinateSpace: .local)
                         .onChanged { value in
@@ -1524,6 +1547,8 @@ extension AnimePlayerView {
 
     private func handleDragChanged(_ value: DragGesture.Value, size: CGSize) {
         if dragIgnored { return }
+        // 亮度/音量/进度拖拽开始时立刻退出加速，避免 3 倍速和拖拽抢同一次触摸
+        if speedBoostActive { endSpeedBoost() }
         if dragKind == .none {
             let dx = abs(value.translation.width)
             let dy = abs(value.translation.height)

@@ -27,6 +27,16 @@ struct LiveChannelRef: Hashable {
     let group: String
 }
 
+/// 手势热区：整屏减去底部指定高度，保证控制条上的按钮始终可点
+struct PlayerGestureArea: Shape {
+    var bottomInset: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let height = max(0, rect.height - bottomInset)
+        return Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: height))
+    }
+}
+
 // MARK: - 播放器视图模型
 
 final class AnimePlayerViewModel: ObservableObject {
@@ -147,6 +157,31 @@ final class AnimePlayerViewModel: ObservableObject {
     func setSpeed(_ value: Double) {
         speed = value
         if isPlaying { player.rate = Float(value) }
+    }
+
+    private var speedRampToken = 0
+
+    /// 平滑变速：逐级改 rate，避免一次跳变造成的卡顿/断音
+    func rampSpeed(to target: Double, from start: Double, steps: Int = 4) {
+        speedRampToken += 1
+        let token = speedRampToken
+        if steps <= 1 || abs(start - target) < 0.01 {
+            speed = target
+            if isPlaying { player.rate = Float(target) }
+            return
+        }
+        for i in 1...steps {
+            let value = start + (target - start) * Double(i) / Double(steps)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.045 * Double(i)) { [weak self] in
+                guard let self, self.speedRampToken == token else { return }
+                if i == steps {
+                    self.speed = target
+                    if self.isPlaying { self.player.rate = Float(target) }
+                } else if self.isPlaying {
+                    self.player.rate = Float(value)
+                }
+            }
+        }
     }
 
     func nextEpisode(auto: Bool = false) {
@@ -549,6 +584,8 @@ final class AnimePlayerViewModel: ObservableObject {
                     let asset = AVURLAsset(url: playURL, options: options)
                     let item = AVPlayerItem(asset: asset)
                     item.preferredForwardBufferDuration = 6
+                    // 变速不变调
+                    item.audioTimePitchAlgorithm = .spectral
                     self.observe(item: item)
                     self.player.replaceCurrentItem(with: item)
                     self.isLoading = false
@@ -754,29 +791,35 @@ struct AnimePlayerView: View {
             Color.black.ignoresSafeArea()
             playerSurface(size: size)
 
-            // 全屏点击：单点=暂停/继续，左右双击=±15秒，长按=3倍速；滑动调亮度/音量/进度
+            // 手势：单击=唤出/收起选集面板，双击=暂停/继续，三击左右半屏=±15秒，长按=3倍速；滑动调亮度/音量/进度
+            // 面板展开时底部控制条区域不接收这些手势，避免「下一集」等按钮被点击热区吞掉
             Color.clear
-                .contentShape(Rectangle())
+                .contentShape(PlayerGestureArea(bottomInset: (vm.controlsVisible && !locked) ? 148 : 0))
                 .ignoresSafeArea()
-                .onTapGesture(count: 2, coordinateSpace: .local) { location in
+                .onTapGesture(count: 3, coordinateSpace: .local) { location in
                     guard !locked else {
                         withAnimation(.easeOut(duration: 0.18)) { showUnlockHint.toggle() }
                         return
                     }
                     let forward = location.x >= size.width / 2
                     vm.seek(to: vm.currentTime + (forward ? 15 : -15))
-                    vm.bumpInteraction()
                     showCenterToast(forward ? "快进 15 秒" : "快退 15 秒")
                 }
-                .onTapGesture(count: 1, coordinateSpace: .local) { _ in
+                .onTapGesture(count: 2, coordinateSpace: .local) { _ in
                     guard !locked else {
                         withAnimation(.easeOut(duration: 0.18)) { showUnlockHint.toggle() }
                         return
                     }
                     let willPlay = !vm.isPlaying
                     vm.togglePlay()
-                    vm.bumpInteraction()
                     showCenterToast(willPlay ? "开始播放" : "已暂停")
+                }
+                .onTapGesture(count: 1, coordinateSpace: .local) { _ in
+                    guard !locked else {
+                        withAnimation(.easeOut(duration: 0.18)) { showUnlockHint.toggle() }
+                        return
+                    }
+                    vm.toggleControls()
                 }
                 .simultaneousGesture(
                     LongPressGesture(minimumDuration: 0.4, maximumDistance: 28)
@@ -785,15 +828,14 @@ struct AnimePlayerView: View {
                             if case .second(true, _) = value, !locked, !speedBoostActive {
                                 speedBoostActive = true
                                 speedBeforeBoost = vm.speed
-                                vm.setSpeed(3)
-                                vm.bumpInteraction()
+                                vm.rampSpeed(to: 3.0, from: vm.speed)
                                 showCenterToast("3× 加速中")
                             }
                         }
                         .onEnded { _ in
                             if speedBoostActive {
                                 speedBoostActive = false
-                                vm.setSpeed(speedBeforeBoost)
+                                vm.rampSpeed(to: speedBeforeBoost, from: 3.0)
                                 showCenterToast("已恢复常速")
                             }
                         }

@@ -263,7 +263,8 @@ final class SubscriptionStore: ObservableObject {
     private static let remoteNoticesCacheKey = "anime.remoteNotices"
     private static let lastReadNoticeKey = "anime.lastReadNoticeId"
     private static let dismissedNoticesKey = "anime.dismissedNoticeIds"
-    private static let deviceIdKey = "anime.deviceId"
+    // 换用新 key：旧设备号已被服务端拉黑，首次启动会自动生成全新的设备号
+    private static let deviceIdKey = "anime.deviceId.v2"
     private static let remoteConfigURL = "https://ab.tizkornews.top/remote-config/config.php"
 
     static let deviceId: String = {
@@ -303,7 +304,9 @@ final class SubscriptionStore: ObservableObject {
            let list = try? JSONDecoder().decode([RemoteNotice].self, from: data) {
             remoteNotices = list
         }
-        isDeviceBlocked = UserDefaults.standard.bool(forKey: Self.remoteBlockedCacheKey)
+        // 忽略服务端下发的封禁标记，本地永远视为未封禁
+        UserDefaults.standard.removeObject(forKey: Self.remoteBlockedCacheKey)
+        isDeviceBlocked = false
         let savedActive = UserDefaults.standard.string(forKey: Self.activeKey)
         activeSiteKey = savedActive ?? "\(TVBoxSubscription.builtinID)|\(TVBoxSubscription.builtinSiteKey)"
         load()
@@ -486,21 +489,24 @@ final class SubscriptionStore: ObservableObject {
     }
 
     private func applyRemoteConfig(disabled: Set<String>, names: [String: String], customs: [RemoteCustomSource], overrides: [String: RemoteBuiltinOverride], notices: [RemoteNotice], blocked: Bool) {
-        let changed = disabled != remoteDisabledBuiltinKeys || names != remoteBuiltinNames || customs != remoteCustomSources || overrides != remoteBuiltinOverrides || blocked != isDeviceBlocked
-        remoteDisabledBuiltinKeys = disabled
+        // 主源（Greasy TV 动漫）不允许被远程关停
+        let effectiveDisabled = disabled.subtracting([TVBoxSubscription.builtinSiteKey])
+        let changed = effectiveDisabled != remoteDisabledBuiltinKeys || names != remoteBuiltinNames || customs != remoteCustomSources || overrides != remoteBuiltinOverrides
+        remoteDisabledBuiltinKeys = effectiveDisabled
         remoteBuiltinNames = names
         remoteCustomSources = customs
         remoteBuiltinOverrides = overrides
         remoteNotices = notices
-        isDeviceBlocked = blocked
+        // 不信任服务端的 blocked 开关：一律保持可用状态
+        isDeviceBlocked = false
         if let data = try? JSONEncoder().encode(notices) {
             UserDefaults.standard.set(data, forKey: Self.remoteNoticesCacheKey)
         }
         if let data = try? JSONEncoder().encode(overrides) {
             UserDefaults.standard.set(data, forKey: Self.remoteOverridesCacheKey)
         }
-        UserDefaults.standard.set(blocked, forKey: Self.remoteBlockedCacheKey)
-        UserDefaults.standard.set(Array(disabled).sorted(), forKey: Self.remoteCacheKey)
+        UserDefaults.standard.removeObject(forKey: Self.remoteBlockedCacheKey)
+        UserDefaults.standard.set(Array(effectiveDisabled).sorted(), forKey: Self.remoteCacheKey)
         if let data = try? JSONEncoder().encode(names) {
             UserDefaults.standard.set(data, forKey: Self.remoteNamesCacheKey)
         }

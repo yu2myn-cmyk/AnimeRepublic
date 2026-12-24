@@ -37,6 +37,14 @@ struct PlayerGestureArea: Shape {
     }
 }
 
+/// 量出底部控制条的真实高度，手势热区按它让位，避免写死 148 时高矮对不上
+struct PlayerBottomBarHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 // MARK: - 播放器视图模型
 
 final class AnimePlayerViewModel: ObservableObject {
@@ -143,7 +151,7 @@ final class AnimePlayerViewModel: ObservableObject {
             if duration > 0 && currentTime >= duration - 0.3 {
                 seek(to: 0)
             }
-            player.playImmediately(atRate: Float(speed))
+            player.playImmediately(atRate: Float(isBoosting ? boostRate : speed))
             isPlaying = true
         }
     }
@@ -163,33 +171,57 @@ final class AnimePlayerViewModel: ObservableObject {
 
     /// 长按加速是否正在生效
     private(set) var isBoosting = false
-    private var speedBeforeBoost: Double = 1.0
+    /// 加速过程中检测到时间回退的次数（防鬼畜）
+    private var boostBackJumps = 0
 
-    /// 开始长按加速：只做「一次」rate 切换。
-    /// 连续多次改 rate（哪怕间隔 45ms）会让 HLS 反复重开当前分片，
-    /// 表现就是画面在同一个 1 秒左右的片段里来回重复、加速也像失效。
+    /// 当前片源能承受的加速倍率：能快进的才给 3×，HLS/流媒体一般只稳到 2×
+    var boostRate: Double {
+        if let item = player.currentItem, item.canPlayFastForward { return 3.0 }
+        return 2.0
+    }
+
+    /// 开始长按加速。全程只切一次速率；
+    /// 并且必须用 playImmediately 跳过「等待缓冲」状态：
+    /// 直接改 rate 时播放器在高倍速下会反复进入 waiting、不断重开当前分片，
+    /// 画面就表现为在同一个 1 秒片段里来回重复、看着像加速没生效。
     @discardableResult
     func beginBoost() -> Bool {
-        guard !isBoosting, !isLoading, player.currentItem != nil else { return false }
+        guard !isBoosting else { return false }
         isBoosting = true
-        speedBeforeBoost = speed
-        speed = 3.0
-        applyRateIfPossible(3.0)
+        boostBackJumps = 0
+        applyBoost()
         return true
+    }
+
+    private func applyBoost() {
+        guard isBoosting, !isLoading else { return }
+        guard let item = player.currentItem, item.status == .readyToPlay else { return }
+        let target = Float(boostRate)
+        player.automaticallyWaitsToMinimizeStalling = false
+        player.defaultRate = target
+        if isPlaying || player.rate != 0 {
+            player.playImmediately(atRate: target)
+            isPlaying = true
+        }
     }
 
     /// 结束长按加速，回到按住前的速度
     func endBoost() {
         guard isBoosting else { return }
         isBoosting = false
-        let target = speedBeforeBoost
-        speed = target
-        applyRateIfPossible(Float(target))
+        boostBackJumps = 0
+        player.automaticallyWaitsToMinimizeStalling = true
+        player.defaultRate = Float(speed)
+        if isPlaying {
+            player.playImmediately(atRate: Float(speed))
+        }
     }
 
     /// 只在播放器真正在播并且已就绪时才改 rate；
     /// 未就绪时先写 defaultRate，等 item ready 后由状态回调补上，避免“按住没反应”。
     private func applyRateIfPossible(_ value: Float) {
+        // 加速期间不允许普通速率把它盖回去
+        guard !isBoosting else { return }
         player.defaultRate = value
         guard isPlaying, player.rate != 0 else { return }
         guard let item = player.currentItem, item.status == .readyToPlay else { return }
@@ -271,6 +303,16 @@ final class AnimePlayerViewModel: ObservableObject {
         timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
             guard let self else { return }
             let seconds = CMTimeGetSeconds(time)
+            // 加速时如果播放时间明显往回跳，说明播放器在反复重开当前分片（就是“同一段来回重复”），
+            // 这里自动把倍率降到 2×，宁可慢一点也不要卡成鬼畜
+            if self.isBoosting, seconds.isFinite, seconds >= 0, self.currentTime - seconds > 0.4, self.player.rate > 2.05 {
+                self.boostBackJumps += 1
+                if self.boostBackJumps >= 2 {
+                    self.boostBackJumps = 0
+                    self.player.defaultRate = 2.0
+                    self.player.playImmediately(atRate: 2.0)
+                }
+            }
             if seconds.isFinite && seconds >= 0 {
                 self.currentTime = seconds
             }
@@ -603,7 +645,8 @@ final class AnimePlayerViewModel: ObservableObject {
                     self.observe(item: item)
                     self.player.replaceCurrentItem(with: item)
                     self.isLoading = false
-                    self.player.playImmediately(atRate: Float(self.speed))
+                    // 新分集起播：如果此刻手指还按着，直接以加速倍率起播
+                    self.player.playImmediately(atRate: Float(self.isBoosting ? self.boostRate : self.speed))
                     self.isPlaying = true
                     if resume > 1.5 {
                         self.player.seek(to: CMTime(seconds: resume, preferredTimescale: 600)) { _ in
@@ -627,8 +670,12 @@ final class AnimePlayerViewModel: ObservableObject {
             DispatchQueue.main.async {
                 guard let self else { return }
                 if item.status == .readyToPlay {
-                    // 进入播放器后马上长按的情况：就绪后再把速率补上
-                    self.applyRateIfPossible(Float(self.speed))
+                    // 进入播放器后马上长按的情况：就绪后再把加速/速率补上
+                    if self.isBoosting {
+                        self.applyBoost()
+                    } else {
+                        self.applyRateIfPossible(Float(self.speed))
+                    }
                 }
                 if item.status == .failed {
                     self.isLoading = false
@@ -727,6 +774,8 @@ struct AnimePlayerView: View {
     // 长按加速
     @State private var speedBoostActive = false
     @State private var boostWorkItem: DispatchWorkItem?
+    // 底部控制条实测高度（手势热区按它让位）
+    @State private var bottomBarHeight: CGFloat = 120
 
     init(request: PlayRequest, onClose: (() -> Void)? = nil) {
         self.request = request
@@ -820,7 +869,7 @@ struct AnimePlayerView: View {
             // 手势：单击=唤出/收起选集面板，双击=暂停/继续，三击左右半屏=±15秒，长按=3倍速；滑动调亮度/音量/进度
             // 面板展开时底部控制条区域不接收这些手势，避免「下一集」等按钮被点击热区吞掉
             Color.clear
-                .contentShape(PlayerGestureArea(bottomInset: (vm.controlsVisible && !locked) ? 148 : 0))
+                .contentShape(PlayerGestureArea(bottomInset: (vm.controlsVisible && !locked) ? max(bottomBarHeight + 36, 36) : 0))
                 .ignoresSafeArea()
                 .onTapGesture(count: 3, coordinateSpace: .local) { location in
                     guard !locked else {
@@ -856,7 +905,7 @@ struct AnimePlayerView: View {
                             // 真正进入加速状态才提示，避免「显示加速中但其实没生效」
                             guard vm.beginBoost() else { return }
                             speedBoostActive = true
-                            showCenterToast("3× 加速中")
+                            showCenterToast("加速中")
                         }
                         boostWorkItem = task
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: task)
@@ -948,6 +997,9 @@ struct AnimePlayerView: View {
         }
         .animation(.easeOut(duration: 0.15), value: hudVisible)
         .statusBarHidden(true)
+        .onPreferenceChange(PlayerBottomBarHeightKey.self) { h in
+            if h > 0, abs(h - bottomBarHeight) > 0.5 { bottomBarHeight = h }
+        }
         .onAppear {
             // 进入播放器默认横屏（立即切换）
             landscape = true
@@ -1037,7 +1089,16 @@ struct AnimePlayerView: View {
                     bottomButtons
                 }
                 .padding(.horizontal, 18)
+                .padding(.top, 10)
                 .padding(.bottom, 18)
+                .background(
+                    GeometryReader { g in
+                        // 透明但可点击：控制条整条拦下触摸，避免点到按钮旁边时“漏”到底下的手势层
+                        Color.white.opacity(0.001)
+                            .preference(key: PlayerBottomBarHeightKey.self, value: g.size.height)
+                    }
+                )
+                .contentShape(Rectangle())
             }
         }
     }
@@ -1218,12 +1279,14 @@ struct AnimePlayerView: View {
             Button {
                 vm.previousEpisode()
                 vm.bumpInteraction()
+                showCenterToast(vm.episodeTitle)
             } label: {
                 Image(systemName: "backward.end.fill")
                     .font(AnimeFont.s(size: 19, weight: .semibold))
                     .foregroundStyle(vm.hasPrevious ? .white : .white.opacity(0.3))
                     .shadow(color: .black.opacity(0.55), radius: 4, x: 0, y: 1)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 52, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!vm.hasPrevious)
@@ -1243,12 +1306,14 @@ struct AnimePlayerView: View {
             Button {
                 vm.nextEpisode()
                 vm.bumpInteraction()
+                showCenterToast(vm.episodeTitle)
             } label: {
                 Image(systemName: "forward.end.fill")
                     .font(AnimeFont.s(size: 19, weight: .semibold))
                     .foregroundStyle(vm.hasNext ? .white : .white.opacity(0.3))
                     .shadow(color: .black.opacity(0.55), radius: 4, x: 0, y: 1)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 52, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!vm.hasNext)

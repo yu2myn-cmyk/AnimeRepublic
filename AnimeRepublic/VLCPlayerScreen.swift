@@ -193,6 +193,7 @@ struct VLCPlayerScreen: View {
     @State private var landscape = true
     @State private var speedBoostActive = false
     @State private var speedBeforeBoost: Double = 1
+    @State private var boostWorkItem: DispatchWorkItem?
 
     private let hideTimer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
@@ -221,33 +222,39 @@ struct VLCPlayerScreen: View {
             Color.clear
                 .contentShape(Rectangle())
                 .ignoresSafeArea()
-                .onTapGesture(count: 2, coordinateSpace: .local) { location in
+                .onTapGesture(count: 3, coordinateSpace: .local) { location in
                     let forward = location.x >= UIScreen.main.bounds.width / 2
                     controller.seek(to: controller.currentTime + (forward ? 15 : -15))
                     bump()
                 }
-                .onTapGesture(count: 1) {
+                .onTapGesture(count: 2, coordinateSpace: .local) { _ in
                     controller.togglePlay()
                     bump()
                 }
-                .simultaneousGesture(
-                    LongPressGesture(minimumDuration: 0.4, maximumDistance: 28)
-                        .sequenced(before: DragGesture(minimumDistance: 0))
-                        .onChanged { value in
-                            if case .second(true, _) = value, !speedBoostActive {
-                                speedBoostActive = true
-                                speedBeforeBoost = controller.speed
-                                controller.setSpeed(3)
-                                bump()
-                            }
+                .onTapGesture(count: 1, coordinateSpace: .local) { _ in
+                    toggleControls()
+                }
+                .onLongPressGesture(minimumDuration: 0.35, maximumDistance: 40, pressing: { pressing in
+                    if pressing {
+                        boostWorkItem?.cancel()
+                        let task = DispatchWorkItem {
+                            guard !speedBoostActive else { return }
+                            speedBoostActive = true
+                            speedBeforeBoost = controller.speed
+                            controller.setSpeed(3)
+                            bump()
                         }
-                        .onEnded { _ in
-                            if speedBoostActive {
-                                speedBoostActive = false
-                                controller.setSpeed(speedBeforeBoost)
-                            }
+                        boostWorkItem = task
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: task)
+                    } else {
+                        boostWorkItem?.cancel()
+                        boostWorkItem = nil
+                        if speedBoostActive {
+                            speedBoostActive = false
+                            controller.setSpeed(speedBeforeBoost)
                         }
-                )
+                    }
+                }, perform: {})
 
             if let error = controller.errorText {
                 VStack(spacing: 10) {

@@ -119,6 +119,8 @@ class ContinuousModeState extends State<ReaderContinuousView>
   static var _isMouseScrolling = false;
   var fingers = 0;
   bool disableScroll = false;
+  /// Pointer that started on the blank side margin and is scrolling the flow.
+  int? _marginPointer;
 
   Object? _lastPreload;
 
@@ -1146,6 +1148,14 @@ class ContinuousModeState extends State<ReaderContinuousView>
 
     widget = Listener(
       onPointerDown: (event) {
+        // Dragging the blank columns beside the image must scroll the flow,
+        // exactly like dragging the image itself.
+        if (fingers == 0 &&
+            _marginPointer == null &&
+            (photoViewController.scale == 1) &&
+            _isInSideMargin(event.localPosition)) {
+          _marginPointer = event.pointer;
+        }
         fingers++;
         if (fingers > 1 && !disableScroll) {
           setState(() {
@@ -1160,6 +1170,9 @@ class ContinuousModeState extends State<ReaderContinuousView>
         }
       },
       onPointerUp: (event) {
+        if (event.pointer == _marginPointer) {
+          _marginPointer = null;
+        }
         fingers--;
         if (fingers <= 1 && disableScroll) {
           setState(() {
@@ -1177,6 +1190,9 @@ class ContinuousModeState extends State<ReaderContinuousView>
         }
       },
       onPointerCancel: (event) {
+        if (event.pointer == _marginPointer) {
+          _marginPointer = null;
+        }
         fingers--;
         if (fingers <= 1 && disableScroll) {
           setState(() {
@@ -1185,6 +1201,12 @@ class ContinuousModeState extends State<ReaderContinuousView>
         }
       },
       onPointerMove: (event) {
+        if (event.pointer == _marginPointer) {
+          if (!disableScroll && fingers == 1) {
+            _scrollByMarginDrag(event.delta);
+          }
+          return;
+        }
         Offset value = event.delta;
         if (photoViewController.scale == 1 || fingers != 1) {
           return;
@@ -1288,58 +1310,43 @@ class ContinuousModeState extends State<ReaderContinuousView>
           smoothTo(0 - event.panDelta.dy);
         }
       },
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(
-            child: PhotoView.customChild(
-              backgroundDecoration: BoxDecoration(
-                color: context.colorScheme.surface,
-              ),
-              childSize: Size(width, height),
-              minScale: 1.0,
-              maxScale: 5.0,
-              strictScale: true,
-              controller: photoViewController,
-              onScaleUpdate: onScaleUpdate,
-              child: SizedBox(width: width, height: height, child: widget),
-            ),
-          ),
-          // The image flow is narrower than the viewport when a side margin is
-          // configured. Those blank columns were dead to touch input; forward
-          // vertical drags there to the scroll controller so the page can be
-          // scrolled from anywhere on screen.
-          if (_sideMarginWidth(width) > 0)
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: _sideMarginWidth(width),
-              child: _MarginScrollZone(
-                onDrag: _scrollByMarginDrag,
-                vertical: data.vertical,
-              ),
-            ),
-          if (_sideMarginWidth(width) > 0)
-            Positioned(
-              right: 0,
-              top: 0,
-              bottom: 0,
-              width: _sideMarginWidth(width),
-              child: _MarginScrollZone(
-                onDrag: _scrollByMarginDrag,
-                vertical: data.vertical,
-              ),
-            ),
-        ],
+      child: PhotoView.customChild(
+        backgroundDecoration: BoxDecoration(color: context.colorScheme.surface),
+        childSize: Size(width, height),
+        minScale: 1.0,
+        maxScale: 5.0,
+        strictScale: true,
+        controller: photoViewController,
+        onScaleUpdate: onScaleUpdate,
+        child: SizedBox(width: width, height: height, child: widget),
       ),
     );
   }
 
-  double _sideMarginWidth(double contentWidth) {
-    final viewport = this.widget.readerSize().width;
-    final margin = (viewport - contentWidth) / 2;
+  /// Width of the blank column on each side of the image flow.
+  ///
+  /// Mirrors the width computation used when sizing the flow, so the drag
+  /// catcher matches the pixels that are actually empty.
+  double get _marginZoneWidth {
+    if (!data.vertical) return 0;
+    final size = this.widget.readerSize();
+    var width = size.width;
+    final height = size.height;
+    if (data.limitImageWidth && height > 0 && width / height > 0.7) {
+      width = height * 0.7;
+    }
+    width *= 1 - data.sideMargin * 2 / 100;
+    final margin = (size.width - width) / 2;
     return margin.isFinite && margin > 0 ? margin : 0;
+  }
+
+  /// True when a pointer that started in the blank side margin should scroll
+  /// the flow instead of reaching the image.
+  bool _isInSideMargin(Offset localPosition) {
+    final zone = _marginZoneWidth;
+    if (zone <= 0) return false;
+    final width = this.widget.readerSize().width;
+    return localPosition.dx < zone || localPosition.dx > width - zone;
   }
 
   void _scrollByMarginDrag(Offset delta) {
@@ -1678,32 +1685,5 @@ class ContinuousModeState extends State<ReaderContinuousView>
       }
     }
     return marginImage;
-  }
-}
-
-/// Transparent strip covering the blank columns beside the image flow.
-/// Drags there are forwarded to the reader's scroll controller so the page can
-/// be scrolled without touching the image itself.
-class _MarginScrollZone extends StatelessWidget {
-  const _MarginScrollZone({required this.onDrag, required this.vertical});
-
-  final void Function(Offset delta) onDrag;
-  final bool vertical;
-
-  @override
-  Widget build(BuildContext context) {
-    final child = const SizedBox.expand();
-    if (vertical) {
-      return GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onVerticalDragUpdate: (details) => onDrag(details.delta),
-        child: child,
-      );
-    }
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragUpdate: (details) => onDrag(details.delta),
-      child: child,
-    );
   }
 }

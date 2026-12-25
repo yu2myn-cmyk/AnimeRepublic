@@ -589,6 +589,8 @@ final class AnimePlayerViewModel: ObservableObject {
                     return
                 }
                 var options = AnimePlayerViewModel.assetOptions(for: url)
+                // 本地文件（沙盒外）/file:// 不接受 HTTP header 选项，否则 AVPlayer 会直接报错
+                if url.isFileURL { options.removeAll() }
                 var playURL = url
                 var localRemux: RemuxHLSServer?
                 var localMP4Remux: MP4RemuxHLSServer?

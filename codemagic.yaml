@@ -39,6 +39,7 @@ workflows:
             done
           done
           echo "RUSTUP_TOOLCHAIN=1.92.0" >> $CM_ENV
+          echo "RUSTFLAGS=--cfg reqwest_unstable" >> $CM_ENV
           echo "PATH=$HOME/.cargo/bin:$PATH" >> $CM_ENV
           rustc --version
       - name: Clone upstream and apply patches
@@ -73,6 +74,7 @@ workflows:
         script: |
           set -e
           export PATH="$HOME/.cargo/bin:$PATH"
+          export RUSTFLAGS="--cfg reqwest_unstable"
           cd $CM_BUILD_DIR/venera/packages/rhttp/rust
           cargo build --release --locked --target aarch64-apple-ios
           ls -lh target/aarch64-apple-ios/release/librhttp.a
@@ -95,3 +97,4 @@ workflows:
           ls -lh $CM_BUILD_DIR/VeneraNext-unsigned.ipa
     artifacts:
       - VeneraNext-unsigned.ipa
+

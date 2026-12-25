@@ -14,3 +14,48 @@ workflows:
           ls -lh AnimeRepublic-unsigned.ipa
     artifacts:
       - AnimeRepublic-unsigned.ipa
+
+  venera-ipa:
+    name: VeneraNext unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      flutter: 3.41.4
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install Rust toolchain
+        script: |
+          set -e
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.92.0
+          fi
+          echo "PATH=$HOME/.cargo/bin:$PATH" >> $CM_ENV
+          $HOME/.cargo/bin/rustc --version
+      - name: Clone upstream and apply reader patch
+        script: |
+          set -e
+          cd $CM_BUILD_DIR
+          rm -rf venera
+          git clone --depth 1 --branch v1.21.0 https://github.com/CyrilPeng/Venera-Next.git venera
+          cp ci-patch/continuous_view.dart venera/lib/features/reader/continuous_view.dart
+          grep -n "_MarginScrollZone" venera/lib/features/reader/continuous_view.dart | head -5
+      - name: Build iOS without signing
+        script: |
+          set -e
+          cd $CM_BUILD_DIR/venera
+          flutter --version
+          flutter pub get
+          flutter build ios --release --no-codesign
+      - name: Package IPA
+        script: |
+          set -e
+          cd $CM_BUILD_DIR/venera
+          rm -rf Payload VeneraNext-unsigned.ipa
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry VeneraNext-unsigned.ipa Payload
+          cp VeneraNext-unsigned.ipa $CM_BUILD_DIR/VeneraNext-unsigned.ipa
+          ls -lh $CM_BUILD_DIR/VeneraNext-unsigned.ipa
+    artifacts:
+      - VeneraNext-unsigned.ipa

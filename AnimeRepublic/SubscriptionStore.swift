@@ -353,6 +353,8 @@ final class SubscriptionStore: ObservableObject {
             let rawApi = cs.api.trimmingCharacters(in: .whitespacesAndNewlines)
             let extTrimmed = cs.ext.trimmingCharacters(in: .whitespacesAndNewlines)
             let api = rawApi.isEmpty && cs.type == 2 && !extTrimmed.isEmpty ? "https://drpy.local/rule.js" : rawApi
+            // 过滤后台下发的占位假源：api 指向不存在的 drpy.local，却不是 drpy(type 2) 规则，选中后必然超时
+            if cs.type != 2, api.hasPrefix("https://drpy.local") { continue }
             guard !key.isEmpty, !api.isEmpty, !seen.contains(key) else { continue }
             seen.insert(key)
             sites.append(TVBoxSite(key: key,

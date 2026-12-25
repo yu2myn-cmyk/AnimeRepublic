@@ -1,6 +1,20 @@
 import SwiftUI
 import UIKit
 import PhotosUI
+import UniformTypeIdentifiers
+
+/// 持有用户从「文件」App 选择的沙盒外文件访问权限，播放期间不能释放
+final class LocalFileScope {
+    static let shared = LocalFileScope()
+    private var holding: [URL] = []
+    private let lock = NSLock()
+
+    func hold(_ url: URL) {
+        lock.lock(); defer { lock.unlock() }
+        guard !holding.contains(url) else { return }
+        if url.startAccessingSecurityScopedResource() { holding.append(url) }
+    }
+}
 
 // MARK: - 收藏
 
@@ -1148,7 +1162,27 @@ struct DirectLinkSheet: View {
     var onPlay: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    @State private var showPicker = false
     @AppStorage("anime.directLinks") private var historyRaw = ""
+
+    /// 「文件」App 里能选的本地视频格式
+    private var localVideoTypes: [UTType] {
+        var list: [UTType] = [.movie, .mpeg4Movie, .quickTimeMovie, .audiovisualContent]
+        for ext in ["mkv", "avi", "flv", "ts", "m2ts", "webm", "rmvb", "wmv"] {
+            if let t = UTType(filenameExtension: ext) { list.append(t) }
+        }
+        return list
+    }
+
+    private func playLocalFile(_ url: URL) {
+        LocalFileScope.shared.hold(url)
+        let urlString = url.absoluteString
+        var list = history.filter { $0 != urlString }
+        list.insert(urlString, at: 0)
+        historyRaw = list.prefix(8).joined(separator: "\n")
+        dismiss()
+        onPlay(urlString)
+    }
 
     private var history: [String] {
         historyRaw.split(separator: "\n").map(String.init).filter { !$0.isEmpty }
@@ -1162,10 +1196,22 @@ struct DirectLinkSheet: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
+                    Button {
+                        showPicker = true
+                    } label: {
+                        Label(L("选择本地文件"), systemImage: "folder")
+                    }
                 } header: {
                     Text(L("播放地址"))
                 } footer: {
-                    Text(L("填 4K 或本地文件的直链，支持 mp4 / m3u8"))
+                    Text(L("支持 4K 的 http 直链（mp4 / m3u8 / mkv），也可以直接从「文件」App 选本地视频"))
+                }
+                .fileImporter(isPresented: $showPicker,
+                              allowedContentTypes: localVideoTypes,
+                              allowsMultipleSelection: false) { result in
+                    if case let .success(urls) = result, let url = urls.first {
+                        playLocalFile(url)
+                    }
                 }
 
                 Section {

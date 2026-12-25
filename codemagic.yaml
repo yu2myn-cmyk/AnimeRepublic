@@ -27,11 +27,10 @@ workflows:
       - name: Install Rust toolchain
         script: |
           set -e
-          if ! command -v rustup >/dev/null 2>&1; then
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile default --default-toolchain 1.92.0 --no-modify-path
-          fi
+          rm -rf "$HOME/.rustup" "$HOME/.cargo"
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile default --default-toolchain 1.92.0 --no-modify-path
           export PATH="$HOME/.cargo/bin:$PATH"
-          rustup toolchain install 1.92.0 --profile default --no-self-update
+          rustup toolchain install stable --profile minimal --no-self-update || true
           rustup default 1.92.0
           for t in aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim; do
             for i in 1 2 3 4; do
@@ -97,4 +96,5 @@ workflows:
           ls -lh $CM_BUILD_DIR/VeneraNext-unsigned.ipa
     artifacts:
       - VeneraNext-unsigned.ipa
+
 

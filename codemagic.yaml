@@ -32,14 +32,34 @@ workflows:
           fi
           echo "PATH=$HOME/.cargo/bin:$PATH" >> $CM_ENV
           $HOME/.cargo/bin/rustc --version
-      - name: Clone upstream and apply reader patch
+      - name: Clone upstream and apply patches
         script: |
           set -e
           cd $CM_BUILD_DIR
           rm -rf venera
           git clone --depth 1 --branch v1.21.0 https://github.com/CyrilPeng/Venera-Next.git venera
           cp ci-patch/continuous_view.dart venera/lib/features/reader/continuous_view.dart
-          grep -n "_MarginScrollZone" venera/lib/features/reader/continuous_view.dart | head -5
+          cd venera
+          python3 - <<'PY'
+          import pathlib
+          pod = pathlib.Path('ios/Podfile')
+          s = pod.read_text()
+          s = s.replace("platform :ios, '13.0'", "platform :ios, '15.0'")
+          s = s.replace(
+              "    flutter_additional_ios_build_settings(target)",
+              "    flutter_additional_ios_build_settings(target)\n"
+              "    target.build_configurations.each do |config|\n"
+              "      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'\n"
+              "    end",
+          )
+          pod.write_text(s)
+          pbx = pathlib.Path('ios/Runner.xcodeproj/project.pbxproj')
+          t = pbx.read_text()
+          t = t.replace('IPHONEOS_DEPLOYMENT_TARGET = 14.0;', 'IPHONEOS_DEPLOYMENT_TARGET = 15.0;')
+          pbx.write_text(t)
+          print('podfile patched:', "platform :ios, '15.0'" in pod.read_text())
+          print('runner target patched:', 'IPHONEOS_DEPLOYMENT_TARGET = 15.0;' in pbx.read_text())
+          PY
       - name: Build iOS without signing
         script: |
           set -e

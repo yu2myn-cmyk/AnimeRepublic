@@ -28,16 +28,18 @@ workflows:
         script: |
           set -e
           if ! command -v rustup >/dev/null 2>&1; then
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.92.0
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile default --default-toolchain 1.92.0 --no-modify-path
           fi
-          echo "PATH=$HOME/.cargo/bin:$PATH" >> $CM_ENV
           export PATH="$HOME/.cargo/bin:$PATH"
+          rustup toolchain install 1.92.0 --profile default --no-self-update
+          rustup default 1.92.0
           for t in aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim; do
             for i in 1 2 3 4; do
-              rustup target add "$t" && break || sleep 8
+              rustup target add --toolchain 1.92.0 "$t" && break || sleep 8
             done
           done
-          rustup target list --installed
+          echo "RUSTUP_TOOLCHAIN=1.92.0" >> $CM_ENV
+          echo "PATH=$HOME/.cargo/bin:$PATH" >> $CM_ENV
           rustc --version
       - name: Clone upstream and apply patches
         script: |
@@ -67,6 +69,13 @@ workflows:
           print('podfile patched:', "platform :ios, '15.0'" in pod.read_text())
           print('runner target patched:', 'IPHONEOS_DEPLOYMENT_TARGET = 15.0;' in pbx.read_text())
           PY
+      - name: Warm Rust build for device
+        script: |
+          set -e
+          export PATH="$HOME/.cargo/bin:$PATH"
+          cd $CM_BUILD_DIR/venera/packages/rhttp/rust
+          cargo build --release --locked --target aarch64-apple-ios
+          ls -lh target/aarch64-apple-ios/release/librhttp.a
       - name: Build iOS without signing
         script: |
           set -e

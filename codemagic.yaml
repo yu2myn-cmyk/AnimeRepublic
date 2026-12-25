@@ -31,7 +31,14 @@ workflows:
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.92.0
           fi
           echo "PATH=$HOME/.cargo/bin:$PATH" >> $CM_ENV
-          $HOME/.cargo/bin/rustc --version
+          export PATH="$HOME/.cargo/bin:$PATH"
+          for t in aarch64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim; do
+            for i in 1 2 3 4; do
+              rustup target add "$t" && break || sleep 8
+            done
+          done
+          rustup target list --installed
+          rustc --version
       - name: Clone upstream and apply patches
         script: |
           set -e

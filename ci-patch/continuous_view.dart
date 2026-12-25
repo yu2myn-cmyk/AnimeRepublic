@@ -1148,14 +1148,6 @@ class ContinuousModeState extends State<ReaderContinuousView>
 
     widget = Listener(
       onPointerDown: (event) {
-        // Dragging the blank columns beside the image must scroll the flow,
-        // exactly like dragging the image itself.
-        if (fingers == 0 &&
-            _marginPointer == null &&
-            (photoViewController.scale == 1) &&
-            _isInSideMargin(event.localPosition)) {
-          _marginPointer = event.pointer;
-        }
         fingers++;
         if (fingers > 1 && !disableScroll) {
           setState(() {
@@ -1170,9 +1162,6 @@ class ContinuousModeState extends State<ReaderContinuousView>
         }
       },
       onPointerUp: (event) {
-        if (event.pointer == _marginPointer) {
-          _marginPointer = null;
-        }
         fingers--;
         if (fingers <= 1 && disableScroll) {
           setState(() {
@@ -1190,9 +1179,6 @@ class ContinuousModeState extends State<ReaderContinuousView>
         }
       },
       onPointerCancel: (event) {
-        if (event.pointer == _marginPointer) {
-          _marginPointer = null;
-        }
         fingers--;
         if (fingers <= 1 && disableScroll) {
           setState(() {
@@ -1201,12 +1187,6 @@ class ContinuousModeState extends State<ReaderContinuousView>
         }
       },
       onPointerMove: (event) {
-        if (event.pointer == _marginPointer) {
-          if (!disableScroll && fingers == 1) {
-            _scrollByMarginDrag(event.delta);
-          }
-          return;
-        }
         Offset value = event.delta;
         if (photoViewController.scale == 1 || fingers != 1) {
           return;
@@ -1305,6 +1285,31 @@ class ContinuousModeState extends State<ReaderContinuousView>
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerSignal: onPointerSignal,
+      // This Listener spans the whole viewport, so it is the only place that
+      // can see touches landing on the blank columns beside the narrowed
+      // image flow. Forward those drags to the scroll controller.
+      onPointerDown: (event) {
+        if (_marginPointer == null &&
+            (photoViewController.scale == 1) &&
+            _isInSideMargin(event.localPosition)) {
+          _marginPointer = event.pointer;
+        }
+      },
+      onPointerMove: (event) {
+        if (event.pointer == _marginPointer) {
+          _scrollByMarginDrag(event.delta);
+        }
+      },
+      onPointerUp: (event) {
+        if (event.pointer == _marginPointer) {
+          _marginPointer = null;
+        }
+      },
+      onPointerCancel: (event) {
+        if (event.pointer == _marginPointer) {
+          _marginPointer = null;
+        }
+      },
       onPointerPanZoomUpdate: (event) {
         if (event.scale == 1.0) {
           smoothTo(0 - event.panDelta.dy);

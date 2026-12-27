@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		000000000000000000000002 /* AnimeAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001 /* AnimeAPI.swift */; };
 		000000000000000000000004 /* AnimeCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* AnimeCrypto.swift */; };
+		0000000000000000000000A2 /* AnimeDanmaku.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000000A1 /* AnimeDanmaku.swift */; };
 		000000000000000000000006 /* AnimeDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* AnimeDetailView.swift */; };
 		000000000000000000000008 /* AnimeHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* AnimeHomeView.swift */; };
 		00000000000000000000000A /* AnimeLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009 /* AnimeLaunch.swift */; };
@@ -58,6 +59,7 @@
 		000000000000000000000058 /* AnimeRepublic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AnimeRepublic.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000001 /* AnimeAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimeAPI.swift; sourceTree = "<group>"; };
 		000000000000000000000003 /* AnimeCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimeCrypto.swift; sourceTree = "<group>"; };
+		0000000000000000000000A1 /* AnimeDanmaku.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimeDanmaku.swift; sourceTree = "<group>"; };
 		000000000000000000000005 /* AnimeDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimeDetailView.swift; sourceTree = "<group>"; };
 		000000000000000000000007 /* AnimeHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimeHomeView.swift; sourceTree = "<group>"; };
 		000000000000000000000009 /* AnimeLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimeLaunch.swift; sourceTree = "<group>"; };
@@ -143,6 +145,7 @@
 			children = (
 				000000000000000000000001 /* AnimeAPI.swift */,
 				000000000000000000000003 /* AnimeCrypto.swift */,
+				0000000000000000000000A1 /* AnimeDanmaku.swift */,
 				000000000000000000000005 /* AnimeDetailView.swift */,
 				000000000000000000000007 /* AnimeHomeView.swift */,
 				000000000000000000000009 /* AnimeLaunch.swift */,
@@ -277,6 +280,7 @@
 			files = (
 				000000000000000000000002 /* AnimeAPI.swift in Sources */,
 				000000000000000000000004 /* AnimeCrypto.swift in Sources */,
+				0000000000000000000000A2 /* AnimeDanmaku.swift in Sources */,
 				000000000000000000000006 /* AnimeDetailView.swift in Sources */,
 				000000000000000000000008 /* AnimeHomeView.swift in Sources */,
 				00000000000000000000000A /* AnimeLaunch.swift in Sources */,

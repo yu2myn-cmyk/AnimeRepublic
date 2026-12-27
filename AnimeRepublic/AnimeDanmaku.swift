@@ -275,6 +275,11 @@ final class DanmakuPrefs: ObservableObject {
     @Published var offset: Double { didSet { d.set(offset, forKey: "dm.offset") } }
     @Published var blockWords: String { didSet { d.set(blockWords, forKey: "dm.block") } }
 
+    /// 运行时诊断（不持久化），用于在设置面板里直接读出内部数字
+    @Published var debugItems: Int = -1
+    @Published var debugSize: String = "-"
+    @Published var debugTime: String = "-"
+
     /// 屏蔽词：支持中英文逗号、顿号、分号、空格分隔
     var blockedList: [String] {
         blockWords
@@ -453,38 +458,68 @@ struct DanmakuOverlay: View {
     @State private var lastSize: CGSize = .zero
 
     private func currentSeconds() -> Double {
-        if let externalTime { return externalTime() }
-        return player.currentTime().seconds
+        if let externalTime {
+            let e = externalTime()
+            if e.isFinite, e > 0 { return e }
+        }
+        let a = player.currentTime().seconds
+        if a.isFinite, a > 0 { return a }
+        if let externalTime {
+            let e = externalTime()
+            if e.isFinite { return e }
+        }
+        return a.isFinite ? a : 0
     }
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isPlaying)) { _ in
+            // 用 periodic 而不是 animation(paused:)：播放状态不可靠时动画时间轴会整体冻结，
+            // 这里无条件按 30fps 重绘，暂停时播放时间不变，画面自然静止，不会闪。
+            TimelineView(.periodic(from: .now, by: 1.0 / 30.0)) { _ in
                 Canvas { ctx, size in
-                    guard prefs.enabled, !engine.items.isEmpty else {
-                        if !DanmakuTrace.once {
-                            DanmakuTrace.once = true
-                            NSLog("[DM] canvas early size=%.0fx%.0f items=%d enabled=%d",
-                                  size.width, size.height, engine.items.count, prefs.enabled ? 1 : 0)
-                        }
-                        return
+                    guard prefs.enabled else { return }
+                    var eng = engine
+                    if eng.items.isEmpty, !comments.isEmpty, size.width > 1, size.height > 1 {
+                        eng = DanmakuEngine(comments: comments,
+                                            size: size,
+                                            fontScale: prefs.fontScale,
+                                            speed: prefs.speed,
+                                            areaRatio: prefs.areaRatio,
+                                            blocked: prefs.blockedList)
                     }
+                    guard !eng.items.isEmpty else { return }
                     let seconds = currentSeconds()
                     guard seconds.isFinite, seconds >= 0 else { return }
                     var canvas = ctx
                     canvas.opacity = prefs.opacity
-                    engine.draw(&canvas, size: size, t: seconds + prefs.offset)
+                    eng.draw(&canvas, size: size, t: seconds + prefs.offset)
                 }
             }
-            .onAppear { rebuild(geo.size) }
+            .onAppear {
+                rebuild(geo.size)
+                retryRebuild(geo.size, left: 6)
+            }
             .onChange(of: geo.size) { newValue in rebuild(newValue) }
-            .onChange(of: comments) { _ in rebuild(lastSize) }
+            .onChange(of: comments) { _ in rebuild(lastSize == .zero ? geo.size : lastSize) }
             .onChange(of: prefs.fontScale) { _ in rebuild(lastSize) }
             .onChange(of: prefs.speed) { _ in rebuild(lastSize) }
             .onChange(of: prefs.areaRatio) { _ in rebuild(lastSize) }
             .onChange(of: prefs.blockWords) { _ in rebuild(lastSize) }
         }
         .allowsHitTesting(false)
+    }
+
+    /// 兜底：若首次 rebuild 因尺寸为 0 或数据未到位没排出弹幕，每 0.6 秒重试，最多 6 次
+    private func retryRebuild(_ size: CGSize, left: Int) {
+        guard left > 0 else { return }
+        guard !comments.isEmpty else { return }
+        if !engine.items.isEmpty { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            if engine.items.isEmpty, !comments.isEmpty {
+                rebuild(lastSize == .zero ? size : lastSize)
+            }
+            retryRebuild(size, left: left - 1)
+        }
     }
 
     private func rebuild(_ size: CGSize) {
@@ -499,9 +534,17 @@ struct DanmakuOverlay: View {
                                speed: prefs.speed,
                                areaRatio: prefs.areaRatio,
                                blocked: prefs.blockedList)
-        NSLog("[DM] rebuild size=%.0fx%.0f comments=%d items=%d playing=%d enabled=%d",
+        let t = currentSeconds()
+        prefDebug(size: size, items: engine.items.count, t: t)
+        NSLog("[DM] rebuild size=%.0fx%.0f comments=%d items=%d playing=%d enabled=%d t=%.1f",
               size.width, size.height, comments.count, engine.items.count,
-              isPlaying ? 1 : 0, prefs.enabled ? 1 : 0)
+              isPlaying ? 1 : 0, prefs.enabled ? 1 : 0, t)
+    }
+
+    private func prefDebug(size: CGSize, items: Int, t: Double) {
+        prefs.debugItems = items
+        prefs.debugSize = "\(Int(size.width))x\(Int(size.height))"
+        prefs.debugTime = String(format: "%.1fs", t)
     }
 }
 
@@ -610,6 +653,18 @@ struct DanmakuSettingsSheet: View {
                         Text("本集弹幕")
                         Spacer()
                         Text(comments.isEmpty ? "暂无" : "\(comments.count) 条")
+                            .foregroundColor(.secondary)
+                    }
+                    HStack {
+                        Text("已排布")
+                        Spacer()
+                        Text(prefs.debugItems < 0 ? "待渲染" : "\(prefs.debugItems) 条")
+                            .foregroundColor(.secondary)
+                    }
+                    HStack {
+                        Text("画面区")
+                        Spacer()
+                        Text("\(prefs.debugSize) · \(prefs.debugTime)")
                             .foregroundColor(.secondary)
                     }
                 }

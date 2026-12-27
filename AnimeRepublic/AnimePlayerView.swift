@@ -817,6 +817,20 @@ struct AnimePlayerView: View {
                 .id(vreq.id)
                 .transition(.opacity)
                 .zIndex(30)
+
+                // VLC 内核播放时画面盖在上面，弹幕层要单独叠到它之上，时间轴取 vm.currentTime
+                if dmPrefs.enabled && !request.isLive {
+                    GeometryReader { g in
+                        DanmakuLayer(player: vm.player,
+                                     comments: danmaku,
+                                     isPlaying: vm.isPlaying,
+                                     aspectMode: 0,
+                                     containerSize: g.size,
+                                     externalTime: { vm.currentTime })
+                    }
+                    .allowsHitTesting(false)
+                    .zIndex(40)
+                }
             }
         }
         .sheet(isPresented: $showShareSheet) {

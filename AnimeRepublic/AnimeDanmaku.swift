@@ -436,6 +436,11 @@ struct DanmakuEngine {
 
 // MARK: - 弹幕层
 
+/// 诊断用：只打一次日志
+enum DanmakuTrace {
+    static var once = false
+}
+
 struct DanmakuOverlay: View {
     let player: AVPlayer
     let comments: [DanmakuComment]
@@ -456,7 +461,14 @@ struct DanmakuOverlay: View {
         GeometryReader { geo in
             TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isPlaying)) { _ in
                 Canvas { ctx, size in
-                    guard prefs.enabled, !engine.items.isEmpty else { return }
+                    guard prefs.enabled, !engine.items.isEmpty else {
+                        if !DanmakuTrace.once {
+                            DanmakuTrace.once = true
+                            NSLog("[DM] canvas early size=%.0fx%.0f items=%d enabled=%d",
+                                  size.width, size.height, engine.items.count, prefs.enabled ? 1 : 0)
+                        }
+                        return
+                    }
                     let seconds = currentSeconds()
                     guard seconds.isFinite, seconds >= 0 else { return }
                     var canvas = ctx
@@ -476,7 +488,10 @@ struct DanmakuOverlay: View {
     }
 
     private func rebuild(_ size: CGSize) {
-        guard size.width > 1, size.height > 1 else { return }
+        guard size.width > 1, size.height > 1 else {
+            NSLog("[DM] rebuild skipped size=%.0fx%.0f comments=%d", size.width, size.height, comments.count)
+            return
+        }
         lastSize = size
         engine = DanmakuEngine(comments: comments,
                                size: size,
@@ -484,6 +499,9 @@ struct DanmakuOverlay: View {
                                speed: prefs.speed,
                                areaRatio: prefs.areaRatio,
                                blocked: prefs.blockedList)
+        NSLog("[DM] rebuild size=%.0fx%.0f comments=%d items=%d playing=%d enabled=%d",
+              size.width, size.height, comments.count, engine.items.count,
+              isPlaying ? 1 : 0, prefs.enabled ? 1 : 0)
     }
 }
 

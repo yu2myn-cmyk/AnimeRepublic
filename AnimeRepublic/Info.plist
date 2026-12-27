@@ -81,5 +81,9 @@
 	<true/>
 	<key>UISupportsDocumentBrowser</key>
 	<false/>
+	<key>DandanplayAppId</key>
+	<string></string>
+	<key>DandanplayAppSecret</key>
+	<string></string>
 </dict>
 </plist>

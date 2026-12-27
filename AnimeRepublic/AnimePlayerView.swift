@@ -908,6 +908,7 @@ struct AnimePlayerView: View {
                              isPlaying: vm.isPlaying,
                              aspectMode: aspectMode,
                              containerSize: size)
+                    .zIndex(2)
             }
 
             // 手势：单击=唤出/收起选集面板，双击=暂停/继续，三击左右半屏=±15秒，长按=3倍速；滑动调亮度/音量/进度
@@ -970,6 +971,7 @@ struct AnimePlayerView: View {
                             handleDragEnded()
                         }
                 )
+                .zIndex(3)
 
             if vm.isLoading {
                 VStack(spacing: 10) {

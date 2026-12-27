@@ -778,6 +778,10 @@ struct AnimePlayerView: View {
     @State private var boostWorkItem: DispatchWorkItem?
     // 底部控制条实测高度（手势热区按它让位）
     @State private var bottomBarHeight: CGFloat = 120
+    // 弹幕
+    @ObservedObject private var dmPrefs = DanmakuPrefs.shared
+    @State private var danmaku: [DanmakuComment] = []
+    @State private var showDanmakuSettings = false
 
     init(request: PlayRequest, onClose: (() -> Void)? = nil) {
         self.request = request
@@ -816,6 +820,19 @@ struct AnimePlayerView: View {
         }
         .sheet(isPresented: $showShareSheet) {
             ActivityView(items: shareItems)
+        }
+        .sheet(isPresented: $showDanmakuSettings) {
+            DanmakuSettingsSheet(comments: danmaku)
+        }
+        .task(id: vm.currentIndex) {
+            await reloadDanmaku()
+        }
+        .onChange(of: dmPrefs.enabled) { _, on in
+            if on {
+                Task { await reloadDanmaku() }
+            } else {
+                danmaku = []
+            }
         }
     }
 
@@ -867,6 +884,15 @@ struct AnimePlayerView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             playerSurface(size: size)
+
+            // 弹幕层：叠在画面上、手势层以下，不吃触摸
+            if dmPrefs.enabled && !request.isLive {
+                DanmakuLayer(player: vm.player,
+                             comments: danmaku,
+                             isPlaying: vm.isPlaying,
+                             aspectMode: aspectMode,
+                             containerSize: size)
+            }
 
             // 手势：单击=唤出/收起选集面板，双击=暂停/继续，三击左右半屏=±15秒，长按=3倍速；滑动调亮度/音量/进度
             // 面板展开时底部控制条区域不接收这些手势，避免「下一集」等按钮被点击热区吞掉
@@ -1410,6 +1436,18 @@ struct AnimePlayerView: View {
             }
 
             Button {
+                showDanmakuSettings = true
+                vm.bumpInteraction()
+            } label: {
+                Image(systemName: dmPrefs.enabled ? "text.bubble.fill" : "text.bubble")
+                    .font(AnimeFont.s(size: 14, weight: .semibold))
+                    .foregroundStyle(dmPrefs.enabled ? Color.white : Color.white.opacity(0.45))
+                    .frame(width: 36, height: 32)
+                    .background(.white.opacity(0.16), in: Capsule())
+            }
+            .buttonStyle(.plain)
+
+            Button {
                 showEpisodes = true
                 vm.bumpInteraction()
             } label: {
@@ -1555,6 +1593,39 @@ struct AnimePlayerView: View {
             .buttonStyle(.plain)
             .transition(.opacity)
         }
+    }
+
+    // MARK: 弹幕加载
+
+    /// 按「番名 + 集数」向弹弹play 取本集弹幕；换集、开关弹幕时都会重跑
+    private func reloadDanmaku() async {
+        danmaku = []
+        guard !request.isLive, dmPrefs.enabled, DanmakuSecrets.isConfigured else { return }
+        let animeTitle = request.animeName
+        let epNo = Self.episodeNumber(from: vm.episodeTitle, fallback: vm.currentIndex + 1)
+        do {
+            let list = try await DanmakuService.shared.fetch(anime: animeTitle, episode: epNo)
+            if Task.isCancelled { return }
+            danmaku = list
+            if list.isEmpty { showCenterToast("本集暂无弹幕") }
+        } catch {
+            if Task.isCancelled { return }
+            showCenterToast("弹幕加载失败：\(error.localizedDescription)")
+        }
+    }
+
+    /// 从「第3话」「03」「OVA」这类集标题里抠出集数，抠不到就用序号
+    private static func episodeNumber(from title: String, fallback: Int) -> Int {
+        var digits = ""
+        for ch in title {
+            if ch.isNumber {
+                digits.append(ch)
+            } else if !digits.isEmpty {
+                break
+            }
+        }
+        if digits.isEmpty { return fallback }
+        return Int(digits) ?? fallback
     }
 
     private func timeText(_ seconds: Double) -> String {

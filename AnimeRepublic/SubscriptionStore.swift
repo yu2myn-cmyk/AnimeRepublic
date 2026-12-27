@@ -321,7 +321,8 @@ final class SubscriptionStore: ObservableObject {
         }
         let builtinKeys = Set(builtin.sites.map { $0.key })
         var sites: [TVBoxSite] = []
-        for site in builtin.sites where !remoteDisabledBuiltinKeys.contains(site.key) {
+        for site in builtin.sites { // 本地放行全部内置源，忽略远程关停
+            _ = remoteDisabledBuiltinKeys
             let customName = remoteBuiltinNames[site.key]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             var effectiveName = customName.isEmpty ? site.name : customName
             var effectiveType = site.type
@@ -492,7 +493,7 @@ final class SubscriptionStore: ObservableObject {
 
     private func applyRemoteConfig(disabled: Set<String>, names: [String: String], customs: [RemoteCustomSource], overrides: [String: RemoteBuiltinOverride], notices: [RemoteNotice], blocked: Bool) {
         // 主源（Greasy TV 动漫）不允许被远程关停
-        let effectiveDisabled = disabled.subtracting([TVBoxSubscription.builtinSiteKey])
+        let effectiveDisabled = Set<String>() // 忽略服务端下发的关停名单
         let changed = effectiveDisabled != remoteDisabledBuiltinKeys || names != remoteBuiltinNames || customs != remoteCustomSources || overrides != remoteBuiltinOverrides
         remoteDisabledBuiltinKeys = effectiveDisabled
         remoteBuiltinNames = names

@@ -6,6 +6,18 @@ workflows:
     environment:
       xcode: 26.4
     scripts:
+      - name: Inject danmaku credentials
+        script: |
+          set -e
+          PLIST="AnimeRepublic/Info.plist"
+          setplist() {
+            key="$1"; val="$2"
+            if [ -z "$val" ]; then echo "skip $key (empty)"; return 0; fi
+            /usr/libexec/PlistBuddy -c "Set :$key $val" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :$key string $val" "$PLIST"
+            echo "$key injected"
+          }
+          setplist DandanplayAppId "${DANDANPLAY_APP_ID:-}"
+          setplist DandanplayAppSecret "${DANDANPLAY_APP_SECRET:-}"
       - name: Build unsigned IPA
         script: |
           set -e

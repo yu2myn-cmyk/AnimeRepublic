@@ -53,6 +53,13 @@ enum DanmakuError: LocalizedError {
     }
 }
 
+// MARK: - 弹幕来源
+
+enum DanmakuSource: String {
+    case dandanplay = "弹弹play"
+    case bilibili = "哔哩哔哩"
+}
+
 // MARK: - 弹弹play 开放弹幕网络
 
 final class DanmakuService {
@@ -76,18 +83,34 @@ final class DanmakuService {
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
     }
 
-    /// 按「番名 + 集数」取弹幕；命中本地缓存就直接用，减少对服务端的请求
-    func fetch(anime: String, episode: Int) async throws -> [DanmakuComment] {
-        guard DanmakuSecrets.isConfigured else { throw DanmakuError.notConfigured }
+    struct Result {
+        var comments: [DanmakuComment]
+        var source: DanmakuSource?
+    }
+
+    /// 按「番名 + 集数」取弹幕：先弹弹play（配了凭证才走），拿不到自动换 B 站；结果带来源与本地缓存
+    func load(anime: String, episode: Int) async -> Result {
         let key = Self.cacheKey(anime: anime, episode: episode)
-        if let cached = loadCache(key) { return cached }
-        guard let episodeId = try await findEpisodeId(anime: anime, episode: episode) else {
-            saveCache(key, [])
-            return []
+        if let cached = loadCacheEntry(key) { return cached }
+
+        var best = Result(comments: [], source: nil)
+        if DanmakuSecrets.isConfigured {
+            if let list = try? await dandanplayComments(anime: anime, episode: episode), !list.isEmpty {
+                best = Result(comments: list, source: .dandanplay)
+            }
         }
-        let list = try await comments(episodeId: episodeId)
-        saveCache(key, list)
-        return list
+        if best.comments.isEmpty {
+            if let list = try? await BilibiliDanmaku.shared.fetch(anime: anime, episode: episode), !list.isEmpty {
+                best = Result(comments: list, source: .bilibili)
+            }
+        }
+        saveCacheEntry(key, best)
+        return best
+    }
+
+    private func dandanplayComments(anime: String, episode: Int) async throws -> [DanmakuComment] {
+        guard let episodeId = try await findEpisodeId(anime: anime, episode: episode) else { return [] }
+        return try await comments(episodeId: episodeId)
     }
 
     // MARK: 集数检索
@@ -212,19 +235,25 @@ final class DanmakuService {
         return String(hex.prefix(24))
     }
 
-    private func loadCache(_ key: String) -> [DanmakuComment]? {
+    private struct CacheEntry: Codable {
+        var comments: [DanmakuComment]
+        var source: String?
+    }
+
+    private func loadCacheEntry(_ key: String) -> Result? {
         let url = cacheDir.appendingPathComponent(key + ".json")
         guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
               let modified = attrs[.modificationDate] as? Date,
               Date().timeIntervalSince(modified) < cacheTTL,
               let data = try? Data(contentsOf: url),
-              let list = try? JSONDecoder().decode([DanmakuComment].self, from: data) else { return nil }
-        return list
+              let entry = try? JSONDecoder().decode(CacheEntry.self, from: data) else { return nil }
+        return Result(comments: entry.comments, source: entry.source.flatMap { DanmakuSource(rawValue: $0) })
     }
 
-    private func saveCache(_ key: String, _ list: [DanmakuComment]) {
+    private func saveCacheEntry(_ key: String, _ result: Result) {
         let url = cacheDir.appendingPathComponent(key + ".json")
-        guard let data = try? JSONEncoder().encode(list) else { return }
+        let entry = CacheEntry(comments: result.comments, source: result.source?.rawValue)
+        guard let data = try? JSONEncoder().encode(entry) else { return }
         try? data.write(to: url, options: .atomic)
     }
 }
@@ -478,6 +507,7 @@ struct DanmakuLayer: View {
 
 struct DanmakuSettingsSheet: View {
     let comments: [DanmakuComment]
+    var source: String? = nil
 
     @ObservedObject private var prefs = DanmakuPrefs.shared
     @Environment(\.dismiss) private var dismiss
@@ -545,7 +575,7 @@ struct DanmakuSettingsSheet: View {
                     HStack {
                         Text("弹幕库")
                         Spacer()
-                        Text("弹弹play")
+                        Text(source ?? "自动匹配")
                             .foregroundColor(.secondary)
                     }
                     HStack {
@@ -554,15 +584,10 @@ struct DanmakuSettingsSheet: View {
                         Text(comments.isEmpty ? "暂无" : "\(comments.count) 条")
                             .foregroundColor(.secondary)
                     }
-                    if !DanmakuSecrets.isConfigured {
-                        Text("尚未配置接口凭证（AppId / AppSecret），暂时不会加载弹幕。")
-                            .font(.footnote)
-                            .foregroundColor(.orange)
-                    }
                 }
 
                 Section {
-                    Text("弹幕取自弹弹play 用户弹幕库，按番名与集数自动匹配；与本地片源时间轴可能有偏差，可用「偏移」微调。")
+                    Text("弹幕按番名与集数自动匹配：优先弹弹play 弹幕库，取不到时自动换用哔哩哔哩弹幕库；与本地片源时间轴可能有偏差，可用「偏移」微调。")
                         .font(.footnote)
                         .foregroundColor(.secondary)
                 }
@@ -575,5 +600,255 @@ struct DanmakuSettingsSheet: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - 哔哩哔哩弹幕库（无需凭证的兜底源）
+
+/// 番名 → 番剧 season → 对应集 cid → comment.bilibili.com 的 XML 弹幕
+final class BilibiliDanmaku {
+    static let shared = BilibiliDanmaku()
+
+    private let session: URLSession
+    private let api = "https://api.bilibili.com"
+
+    private init() {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 15
+        cfg.timeoutIntervalForResource = 25
+        cfg.httpShouldSetCookies = false
+        cfg.httpAdditionalHeaders = [
+            "User-Agent": "Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
+            "Referer": "https://www.bilibili.com/",
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "zh-CN,zh;q=0.9"
+        ]
+        session = URLSession(configuration: cfg)
+    }
+
+    func fetch(anime: String, episode: Int) async throws -> [DanmakuComment] {
+        let seasons = try await searchSeasons(keyword: anime)
+        for season in seasons.prefix(3) {
+            guard let seasonId = season.seasonId else { continue }
+            guard let eps = try? await episodes(seasonId: seasonId), !eps.isEmpty else { continue }
+            guard let cid = Self.pickCid(eps: eps, episode: episode) else { continue }
+            if let list = try? await danmaku(cid: cid), !list.isEmpty { return list }
+        }
+        return []
+    }
+
+    // MARK: 搜索番剧
+
+    private struct SearchItem: Decodable {
+        let seasonId: Int64?
+        let mediaId: Int64?
+        let title: String?
+
+        enum CodingKeys: String, CodingKey {
+            case seasonId = "season_id"
+            case mediaId = "media_id"
+            case title
+        }
+    }
+
+    private struct SearchData: Decodable {
+        let result: [SearchItem]?
+    }
+
+    private struct SearchResp: Decodable {
+        let code: Int?
+        let data: SearchData?
+    }
+
+    private func searchSeasons(keyword: String) async throws -> [SearchItem] {
+        for candidate in Self.keywordVariants(keyword) {
+            guard let encoded = candidate.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                  let url = URL(string: "\(api)/x/web-interface/search/type?search_type=media_bangumi&keyword=\(encoded)") else { continue }
+            for attempt in 0..<2 {
+                var req = URLRequest(url: url)
+                req.timeoutInterval = 15
+                if attempt == 1 {
+                    req.setValue("buvid3=\(UUID().uuidString)infoc", forHTTPHeaderField: "Cookie")
+                }
+                let res = try? await session.data(for: req)
+                guard let data = res?.0,
+                      let http = res?.1 as? HTTPURLResponse, http.statusCode == 200,
+                      let payload = try? JSONDecoder().decode(SearchResp.self, from: data),
+                      payload.code == 0 else { continue }
+                let hits = payload.data?.result ?? []
+                let ranked = hits
+                    .map { ($0, Self.score(title: Self.clean($0.title ?? ""), target: keyword)) }
+                    .filter { $0.1 > 0 }
+                    .sorted { $0.1 > $1.1 }
+                    .map { $0.0 }
+                if !ranked.isEmpty { return ranked }
+            }
+        }
+        return []
+    }
+
+    /// 番名可能带副标题或季数，逐级放宽再搜
+    private static func keywordVariants(_ name: String) -> [String] {
+        var list: [String] = []
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { list.append(trimmed) }
+
+        let noBracket = trimmed
+            .replacingOccurrences(of: "《", with: "")
+            .replacingOccurrences(of: "》", with: "")
+            .replacingOccurrences(of: "【", with: "")
+            .replacingOccurrences(of: "】", with: "")
+        if noBracket != trimmed, !noBracket.isEmpty { list.append(noBracket) }
+
+        let head = noBracket
+            .split(whereSeparator: { " 　-_·:：|/".contains($0) })
+            .first
+            .map(String.init) ?? ""
+        if !head.isEmpty, head != noBracket { list.append(head) }
+
+        var seen = Set<String>()
+        return list.filter { seen.insert($0).inserted }
+    }
+
+    private static func clean(_ raw: String) -> String {
+        var s = raw.replacingOccurrences(of: "<em class=\"keyword\">", with: "")
+            .replacingOccurrences(of: "</em>", with: "")
+        s = s.replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+        return s.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func normalized(_ s: String) -> String {
+        s.lowercased()
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "　", with: "")
+            .replacingOccurrences(of: "第", with: "")
+            .replacingOccurrences(of: "季", with: "")
+    }
+
+    private static func score(title: String, target: String) -> Int {
+        let t = normalized(title)
+        let g = normalized(target)
+        guard !t.isEmpty, !g.isEmpty else { return 0 }
+        if t == g { return 100 }
+        if t.contains(g) { return 80 - min(20, abs(t.count - g.count)) }
+        if g.contains(t) { return 60 - min(20, abs(t.count - g.count)) }
+        let prefix = zip(t, g).prefix { $0 == $1 }.count
+        return prefix >= 3 ? prefix : 0
+    }
+
+    // MARK: 分集
+
+    private struct SeasonEp: Decodable {
+        let id: Int64?
+        let cid: Int64?
+        let title: String?
+        let longTitle: String?
+
+        enum CodingKeys: String, CodingKey {
+            case id, cid, title
+            case longTitle = "long_title"
+        }
+    }
+
+    private struct SeasonResult: Decodable {
+        let episodes: [SeasonEp]?
+    }
+
+    private struct SeasonResp: Decodable {
+        let code: Int?
+        let result: SeasonResult?
+    }
+
+    private func episodes(seasonId: Int64) async throws -> [SeasonEp] {
+        guard let url = URL(string: "\(api)/pgc/view/web/season?season_id=\(seasonId)") else { return [] }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 15
+        let res = try? await session.data(for: req)
+        guard let data = res?.0,
+              let http = res?.1 as? HTTPURLResponse, http.statusCode == 200,
+              let payload = try? JSONDecoder().decode(SeasonResp.self, from: data),
+              payload.code == 0 else { return [] }
+        return payload.result?.episodes ?? []
+    }
+
+    private static func pickCid(eps: [SeasonEp], episode: Int) -> Int64? {
+        let numbered = eps.first { Int(($0.title ?? "").trimmingCharacters(in: .whitespaces)) == episode }
+        if let cid = numbered?.cid, cid > 0 { return cid }
+        let idx = episode - 1
+        if eps.indices.contains(idx), let cid = eps[idx].cid, cid > 0 { return cid }
+        return eps.first(where: { ($0.cid ?? 0) > 0 })?.cid
+    }
+
+    // MARK: 弹幕 XML
+
+    private func danmaku(cid: Int64) async throws -> [DanmakuComment] {
+        guard let url = URL(string: "https://comment.bilibili.com/\(cid).xml") else { return [] }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 20
+        let res = try? await session.data(for: req)
+        guard let data = res?.0,
+              let http = res?.1 as? HTTPURLResponse, http.statusCode == 200, !data.isEmpty else { return [] }
+
+        let parser = XMLParser(data: data)
+        let delegate = DanmakuXMLDelegate()
+        parser.delegate = delegate
+        parser.parse()
+
+        var out = delegate.out
+        out.sort { $0.time < $1.time }
+        if out.count > 20000 { out = Array(out.prefix(20000)) }
+        return out
+    }
+}
+
+private final class DanmakuXMLDelegate: NSObject, XMLParserDelegate {
+    private(set) var out: [DanmakuComment] = []
+    private var pendingParams: String?
+    private var buffer = ""
+    private var seq: Int64 = 0
+
+    func parser(_ parser: XMLParser,
+                didStartElement elementName: String,
+                namespaceURI: String?,
+                qualifiedName qName: String?,
+                attributes attributeDict: [String: String]) {
+        if elementName == "d" {
+            pendingParams = attributeDict["p"]
+            buffer = ""
+        }
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) {
+        if pendingParams != nil { buffer += string }
+    }
+
+    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
+        if pendingParams != nil, let s = String(data: CDATABlock, encoding: .utf8) { buffer += s }
+    }
+
+    func parser(_ parser: XMLParser,
+                didEndElement elementName: String,
+                namespaceURI: String?,
+                qualifiedName qName: String?) {
+        guard elementName == "d", let params = pendingParams else { return }
+        defer {
+            pendingParams = nil
+            buffer = ""
+        }
+        let parts = params.split(separator: ",")
+        guard parts.count >= 4,
+              let time = Double(parts[0]),
+              let mode = Int(parts[1]),
+              time >= 0, time.isFinite else { return }
+        guard mode == 1 || mode == 4 || mode == 5 else { return }
+        let text = buffer.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        seq += 1
+        let color = UInt32(parts[3]) ?? 0xFFFFFF
+        out.append(DanmakuComment(id: seq, time: time, mode: mode, color: color, text: text))
     }
 }

@@ -91,7 +91,7 @@ final class DanmakuService {
     /// 按「番名 + 集数」取弹幕：先弹弹play（配了凭证才走），拿不到自动换 B 站；结果带来源与本地缓存
     func load(anime: String, episode: Int) async -> LoadResult {
         let key = Self.cacheKey(anime: anime, episode: episode)
-        if let cached = loadCacheEntry(key) { return cached }
+        if let cached = loadCacheEntry(key), !cached.comments.isEmpty { return cached }
 
         var best = LoadResult(comments: [], source: nil)
         if DanmakuSecrets.isConfigured {
@@ -104,7 +104,8 @@ final class DanmakuService {
                 best = LoadResult(comments: list, source: .bilibili)
             }
         }
-        saveCacheEntry(key, best)
+        // 空结果不落盘，避免一次网络抽风把「无弹幕」缓存好几天
+        if !best.comments.isEmpty { saveCacheEntry(key, best) }
         return best
     }
 
@@ -229,7 +230,8 @@ final class DanmakuService {
     // MARK: 本地缓存
 
     private static func cacheKey(anime: String, episode: Int) -> String {
-        let raw = "\(anime)|\(episode)"
+        // v2 前缀：早期版本会把 412 风控引起的空结果缓存下来，换 key 让旧缓存失效
+        let raw = "v2|\(anime)|\(episode)"
         let digest = SHA256.hash(data: Data(raw.utf8))
         let hex = digest.map { String(format: "%02x", $0) }.joined()
         return String(hex.prefix(24))
@@ -438,17 +440,24 @@ struct DanmakuOverlay: View {
     let player: AVPlayer
     let comments: [DanmakuComment]
     let isPlaying: Bool
+    /// 非 AVPlayer 播放（如 VLC 内核）时，用它提供播放时间
+    var externalTime: (() -> Double)? = nil
 
     @ObservedObject private var prefs = DanmakuPrefs.shared
     @State private var engine: DanmakuEngine = .empty
     @State private var lastSize: CGSize = .zero
+
+    private func currentSeconds() -> Double {
+        if let externalTime { return externalTime() }
+        return player.currentTime().seconds
+    }
 
     var body: some View {
         GeometryReader { geo in
             TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isPlaying)) { _ in
                 Canvas { ctx, size in
                     guard prefs.enabled, !engine.items.isEmpty else { return }
-                    let seconds = player.currentTime().seconds
+                    let seconds = currentSeconds()
                     guard seconds.isFinite, seconds >= 0 else { return }
                     var canvas = ctx
                     canvas.opacity = prefs.opacity
@@ -485,6 +494,7 @@ struct DanmakuLayer: View {
     let isPlaying: Bool
     let aspectMode: Int
     let containerSize: CGSize
+    var externalTime: (() -> Double)? = nil
 
     var body: some View {
         Group {
@@ -492,10 +502,10 @@ struct DanmakuLayer: View {
                 let ratio: CGFloat = aspectMode == 2 ? 16.0 / 9.0 : 4.0 / 3.0
                 let w = min(containerSize.width, containerSize.height * ratio)
                 let h = w / ratio
-                DanmakuOverlay(player: player, comments: comments, isPlaying: isPlaying)
+                DanmakuOverlay(player: player, comments: comments, isPlaying: isPlaying, externalTime: externalTime)
                     .frame(width: w, height: h)
             } else {
-                DanmakuOverlay(player: player, comments: comments, isPlaying: isPlaying)
+                DanmakuOverlay(player: player, comments: comments, isPlaying: isPlaying, externalTime: externalTime)
                     .ignoresSafeArea()
             }
         }
@@ -611,12 +621,14 @@ final class BilibiliDanmaku {
 
     private let session: URLSession
     private let api = "https://api.bilibili.com"
+    /// B 站接口要求带 buvid3 cookie，否则一律返回 412（风控）；这里生成一个稳定的本地值
+    private let buvid: String
 
     private init() {
         let cfg = URLSessionConfiguration.ephemeral
         cfg.timeoutIntervalForRequest = 15
         cfg.timeoutIntervalForResource = 25
-        cfg.httpShouldSetCookies = false
+        cfg.httpShouldSetCookies = true
         cfg.httpAdditionalHeaders = [
             "User-Agent": "Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1",
             "Referer": "https://www.bilibili.com/",
@@ -624,6 +636,17 @@ final class BilibiliDanmaku {
             "Accept-Language": "zh-CN,zh;q=0.9"
         ]
         session = URLSession(configuration: cfg)
+        buvid = UUID().uuidString.replacingOccurrences(of: "-", with: "") + "infoc"
+    }
+
+    /// 统一的带 cookie 请求
+    private func request(_ url: URL, timeout: TimeInterval) async -> (Data, Int)? {
+        var req = URLRequest(url: url)
+        req.timeoutInterval = timeout
+        req.setValue("buvid3=\(buvid)", forHTTPHeaderField: "Cookie")
+        guard let res = try? await session.data(for: req),
+              let http = res.1 as? HTTPURLResponse else { return nil }
+        return (res.0, http.statusCode)
     }
 
     func fetch(anime: String, episode: Int) async throws -> [DanmakuComment] {
@@ -664,25 +687,16 @@ final class BilibiliDanmaku {
         for candidate in Self.keywordVariants(keyword) {
             guard let encoded = candidate.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
                   let url = URL(string: "\(api)/x/web-interface/search/type?search_type=media_bangumi&keyword=\(encoded)") else { continue }
-            for attempt in 0..<2 {
-                var req = URLRequest(url: url)
-                req.timeoutInterval = 15
-                if attempt == 1 {
-                    req.setValue("buvid3=\(UUID().uuidString)infoc", forHTTPHeaderField: "Cookie")
-                }
-                let res = try? await session.data(for: req)
-                guard let data = res?.0,
-                      let http = res?.1 as? HTTPURLResponse, http.statusCode == 200,
-                      let payload = try? JSONDecoder().decode(SearchResp.self, from: data),
-                      payload.code == 0 else { continue }
-                let hits = payload.data?.result ?? []
-                let ranked = hits
-                    .map { ($0, Self.score(title: Self.clean($0.title ?? ""), target: keyword)) }
-                    .filter { $0.1 > 0 }
-                    .sorted { $0.1 > $1.1 }
-                    .map { $0.0 }
-                if !ranked.isEmpty { return ranked }
-            }
+            guard let res = await request(url, timeout: 15), res.1 == 200,
+                  let payload = try? JSONDecoder().decode(SearchResp.self, from: res.0),
+                  payload.code == 0 else { continue }
+            let hits = payload.data?.result ?? []
+            let ranked = hits
+                .map { ($0, Self.score(title: Self.clean($0.title ?? ""), target: keyword)) }
+                .filter { $0.1 > 0 }
+                .sorted { $0.1 > $1.1 }
+                .map { $0.0 }
+            if !ranked.isEmpty { return ranked }
         }
         return []
     }
@@ -765,12 +779,8 @@ final class BilibiliDanmaku {
 
     private func episodes(seasonId: Int64) async throws -> [SeasonEp] {
         guard let url = URL(string: "\(api)/pgc/view/web/season?season_id=\(seasonId)") else { return [] }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 15
-        let res = try? await session.data(for: req)
-        guard let data = res?.0,
-              let http = res?.1 as? HTTPURLResponse, http.statusCode == 200,
-              let payload = try? JSONDecoder().decode(SeasonResp.self, from: data),
+        guard let res = await request(url, timeout: 15), res.1 == 200,
+              let payload = try? JSONDecoder().decode(SeasonResp.self, from: res.0),
               payload.code == 0 else { return [] }
         return payload.result?.episodes ?? []
     }
@@ -787,13 +797,9 @@ final class BilibiliDanmaku {
 
     private func danmaku(cid: Int64) async throws -> [DanmakuComment] {
         guard let url = URL(string: "https://comment.bilibili.com/\(cid).xml") else { return [] }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 20
-        let res = try? await session.data(for: req)
-        guard let data = res?.0,
-              let http = res?.1 as? HTTPURLResponse, http.statusCode == 200, !data.isEmpty else { return [] }
+        guard let res = await request(url, timeout: 20), res.1 == 200, !res.0.isEmpty else { return [] }
 
-        let parser = XMLParser(data: data)
+        let parser = XMLParser(data: res.0)
         let delegate = DanmakuXMLDelegate()
         parser.delegate = delegate
         parser.parse()

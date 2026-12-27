@@ -1617,13 +1617,20 @@ struct AnimePlayerView: View {
     private func reloadDanmaku() async {
         danmaku = []
         danmakuSource = nil
-        guard !request.isLive, dmPrefs.enabled else { return }
+        guard !request.isLive, dmPrefs.enabled else {
+            NSLog("[DM] skip live=%d enabled=%d", request.isLive ? 1 : 0, dmPrefs.enabled ? 1 : 0)
+            return
+        }
         let animeTitle = request.animeName
         let epNo = Self.episodeNumber(from: vm.episodeTitle, fallback: vm.currentIndex + 1)
         let result = await DanmakuService.shared.load(anime: animeTitle, episode: epNo)
         if Task.isCancelled { return }
         danmaku = result.comments
         danmakuSource = result.source?.rawValue
+        NSLog("[DM] load anime=%@ ep=%d got=%d src=%@ vlc=%d",
+              animeTitle, epNo, result.comments.count,
+              result.source?.rawValue ?? "nil",
+              vm.vlcRequest == nil ? 0 : 1)
         if result.comments.isEmpty { showCenterToast("本集暂无弹幕") }
     }
 

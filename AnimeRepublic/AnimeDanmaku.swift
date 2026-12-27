@@ -83,25 +83,25 @@ final class DanmakuService {
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
     }
 
-    struct Result {
+    struct LoadResult {
         var comments: [DanmakuComment]
         var source: DanmakuSource?
     }
 
     /// 按「番名 + 集数」取弹幕：先弹弹play（配了凭证才走），拿不到自动换 B 站；结果带来源与本地缓存
-    func load(anime: String, episode: Int) async -> Result {
+    func load(anime: String, episode: Int) async -> LoadResult {
         let key = Self.cacheKey(anime: anime, episode: episode)
         if let cached = loadCacheEntry(key) { return cached }
 
-        var best = Result(comments: [], source: nil)
+        var best = LoadResult(comments: [], source: nil)
         if DanmakuSecrets.isConfigured {
             if let list = try? await dandanplayComments(anime: anime, episode: episode), !list.isEmpty {
-                best = Result(comments: list, source: .dandanplay)
+                best = LoadResult(comments: list, source: .dandanplay)
             }
         }
         if best.comments.isEmpty {
             if let list = try? await BilibiliDanmaku.shared.fetch(anime: anime, episode: episode), !list.isEmpty {
-                best = Result(comments: list, source: .bilibili)
+                best = LoadResult(comments: list, source: .bilibili)
             }
         }
         saveCacheEntry(key, best)
@@ -240,17 +240,17 @@ final class DanmakuService {
         var source: String?
     }
 
-    private func loadCacheEntry(_ key: String) -> Result? {
+    private func loadCacheEntry(_ key: String) -> LoadResult? {
         let url = cacheDir.appendingPathComponent(key + ".json")
         guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
               let modified = attrs[.modificationDate] as? Date,
               Date().timeIntervalSince(modified) < cacheTTL,
               let data = try? Data(contentsOf: url),
               let entry = try? JSONDecoder().decode(CacheEntry.self, from: data) else { return nil }
-        return Result(comments: entry.comments, source: entry.source.flatMap { DanmakuSource(rawValue: $0) })
+        return LoadResult(comments: entry.comments, source: entry.source.flatMap { DanmakuSource(rawValue: $0) })
     }
 
-    private func saveCacheEntry(_ key: String, _ result: Result) {
+    private func saveCacheEntry(_ key: String, _ result: LoadResult) {
         let url = cacheDir.appendingPathComponent(key + ".json")
         let entry = CacheEntry(comments: result.comments, source: result.source?.rawValue)
         guard let data = try? JSONEncoder().encode(entry) else { return }

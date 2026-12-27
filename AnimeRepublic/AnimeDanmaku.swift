@@ -340,8 +340,13 @@ struct DanmakuEngine {
         kept.reserveCapacity(comments.count)
         for c in comments {
             if !blocked.isEmpty, blocked.contains(where: { c.text.contains($0) }) { continue }
-            let w = (c.text as NSString).size(withAttributes: [.font: font]).width
-            kept.append((c, ceil(w) + 2))
+            // 用字形宽度粗估，避免对数千条弹幕逐条做 NSString 排版（会明显拖慢主线程）
+            var units: Double = 0
+            for ch in c.text.unicodeScalars {
+                units += ch.value > 0x2E80 ? 1.0 : 0.55
+            }
+            let w = CGFloat((units * Double(fs)).rounded(.up)) + 2
+            kept.append((c, w))
         }
 
         let usableHeight = max(lh, size.height * max(0.15, min(1.0, areaRatio)) - inset)
@@ -473,26 +478,15 @@ struct DanmakuOverlay: View {
 
     var body: some View {
         GeometryReader { geo in
-            // 用 periodic 而不是 animation(paused:)：播放状态不可靠时动画时间轴会整体冻结，
-            // 这里无条件按 30fps 重绘，暂停时播放时间不变，画面自然静止，不会闪。
-            TimelineView(.periodic(from: .now, by: 1.0 / 30.0)) { _ in
+            // 20fps 足够顺滑，且不会把主线程拖垮（30fps 会让视频起播变慢）
+            TimelineView(.periodic(from: .now, by: 1.0 / 20.0)) { _ in
                 Canvas { ctx, size in
-                    guard prefs.enabled else { return }
-                    var eng = engine
-                    if eng.items.isEmpty, !comments.isEmpty, size.width > 1, size.height > 1 {
-                        eng = DanmakuEngine(comments: comments,
-                                            size: size,
-                                            fontScale: prefs.fontScale,
-                                            speed: prefs.speed,
-                                            areaRatio: prefs.areaRatio,
-                                            blocked: prefs.blockedList)
-                    }
-                    guard !eng.items.isEmpty else { return }
+                    guard prefs.enabled, !engine.items.isEmpty else { return }
                     let seconds = currentSeconds()
                     guard seconds.isFinite, seconds >= 0 else { return }
                     var canvas = ctx
                     canvas.opacity = prefs.opacity
-                    eng.draw(&canvas, size: size, t: seconds + prefs.offset)
+                    engine.draw(&canvas, size: size, t: seconds + prefs.offset)
                 }
             }
             .onAppear {
@@ -542,9 +536,11 @@ struct DanmakuOverlay: View {
     }
 
     private func prefDebug(size: CGSize, items: Int, t: Double) {
-        prefs.debugItems = items
-        prefs.debugSize = "\(Int(size.width))x\(Int(size.height))"
-        prefs.debugTime = String(format: "%.1fs", t)
+        let s = "\(Int(size.width))x\(Int(size.height))"
+        let ts = String(format: "%.1fs", t)
+        if prefs.debugItems != items { prefs.debugItems = items }
+        if prefs.debugSize != s { prefs.debugSize = s }
+        if prefs.debugTime != ts { prefs.debugTime = ts }
     }
 }
 

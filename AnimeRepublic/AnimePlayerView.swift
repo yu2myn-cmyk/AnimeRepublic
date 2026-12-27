@@ -781,6 +781,7 @@ struct AnimePlayerView: View {
     // 弹幕
     @ObservedObject private var dmPrefs = DanmakuPrefs.shared
     @State private var danmaku: [DanmakuComment] = []
+    @State private var danmakuSource: String?
     @State private var showDanmakuSettings = false
 
     init(request: PlayRequest, onClose: (() -> Void)? = nil) {
@@ -822,16 +823,17 @@ struct AnimePlayerView: View {
             ActivityView(items: shareItems)
         }
         .sheet(isPresented: $showDanmakuSettings) {
-            DanmakuSettingsSheet(comments: danmaku)
+            DanmakuSettingsSheet(comments: danmaku, source: danmakuSource)
         }
         .task(id: vm.currentIndex) {
             await reloadDanmaku()
         }
-        .onChange(of: dmPrefs.enabled) { _, on in
+        .onChange(of: dmPrefs.enabled) { on in
             if on {
                 Task { await reloadDanmaku() }
             } else {
                 danmaku = []
+                danmakuSource = nil
             }
         }
     }
@@ -1597,21 +1599,18 @@ struct AnimePlayerView: View {
 
     // MARK: 弹幕加载
 
-    /// 按「番名 + 集数」向弹弹play 取本集弹幕；换集、开关弹幕时都会重跑
+    /// 按「番名 + 集数」取本集弹幕：弹弹play 优先，取不到自动走哔哩哔哩；换集、开关弹幕时都会重跑
     private func reloadDanmaku() async {
         danmaku = []
-        guard !request.isLive, dmPrefs.enabled, DanmakuSecrets.isConfigured else { return }
+        danmakuSource = nil
+        guard !request.isLive, dmPrefs.enabled else { return }
         let animeTitle = request.animeName
         let epNo = Self.episodeNumber(from: vm.episodeTitle, fallback: vm.currentIndex + 1)
-        do {
-            let list = try await DanmakuService.shared.fetch(anime: animeTitle, episode: epNo)
-            if Task.isCancelled { return }
-            danmaku = list
-            if list.isEmpty { showCenterToast("本集暂无弹幕") }
-        } catch {
-            if Task.isCancelled { return }
-            showCenterToast("弹幕加载失败：\(error.localizedDescription)")
-        }
+        let result = await DanmakuService.shared.load(anime: animeTitle, episode: epNo)
+        if Task.isCancelled { return }
+        danmaku = result.comments
+        danmakuSource = result.source?.rawValue
+        if result.comments.isEmpty { showCenterToast("本集暂无弹幕") }
     }
 
     /// 从「第3话」「03」「OVA」这类集标题里抠出集数，抠不到就用序号

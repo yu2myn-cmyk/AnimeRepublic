@@ -210,10 +210,25 @@ final class AnimePlayerViewModel: ObservableObject {
         guard isBoosting else { return }
         isBoosting = false
         boostBackJumps = 0
-        player.automaticallyWaitsToMinimizeStalling = true
         player.defaultRate = Float(speed)
-        if isPlaying {
-            player.playImmediately(atRate: Float(speed))
+        guard isPlaying else {
+            player.automaticallyWaitsToMinimizeStalling = true
+            return
+        }
+        // 从 3 倍速直接砸回 1 倍速会让音频重新起播、听感上卡一两下；
+        // 这里分两级回落，并延迟恢复自动缓冲策略，避免瞬间触发重新缓冲。
+        let mid = Float((boostRate + speed) / 2)
+        let target = Float(speed)
+        player.rate = mid
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let strongSelf = self, !strongSelf.isBoosting else { return }
+            if abs(strongSelf.player.rate - target) > 0.001 {
+                strongSelf.player.rate = target
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+                guard let strongSelf = self, !strongSelf.isBoosting else { return }
+                strongSelf.player.automaticallyWaitsToMinimizeStalling = true
+            }
         }
     }
 
@@ -913,7 +928,7 @@ struct AnimePlayerView: View {
             // 手势：单击=唤出/收起选集面板，双击=暂停/继续，三击左右半屏=±15秒，长按=3倍速；滑动调亮度/音量/进度
             // 面板展开时底部控制条区域不接收这些手势，避免「下一集」等按钮被点击热区吞掉
             Color.clear
-                .contentShape(PlayerGestureArea(bottomInset: (vm.controlsVisible && !locked) ? max(bottomBarHeight + 36, 36) : 0))
+                        .contentShape(PlayerGestureArea(bottomInset: (vm.controlsVisible && !locked) ? max(bottomBarHeight + 64, 64) : 0))
                 .ignoresSafeArea()
                 .onTapGesture(count: 3, coordinateSpace: .local) { location in
                     guard !locked else {
@@ -1887,7 +1902,8 @@ struct AnimeSeekBar: View {
                     }
             )
         }
-        .frame(height: 30)
+        .frame(height: 44)
+        .contentShape(Rectangle())
     }
 }
 

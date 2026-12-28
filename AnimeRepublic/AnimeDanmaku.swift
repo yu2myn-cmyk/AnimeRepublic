@@ -275,11 +275,6 @@ final class DanmakuPrefs: ObservableObject {
     @Published var offset: Double { didSet { d.set(offset, forKey: "dm.offset") } }
     @Published var blockWords: String { didSet { d.set(blockWords, forKey: "dm.block") } }
 
-    /// 运行时诊断（不持久化），用于在设置面板里直接读出内部数字
-    @Published var debugItems: Int = -1
-    @Published var debugSize: String = "-"
-    @Published var debugTime: String = "-"
-
     /// 屏蔽词：支持中英文逗号、顿号、分号、空格分隔
     var blockedList: [String] {
         blockWords
@@ -451,6 +446,61 @@ enum DanmakuTrace {
     static var once = false
 }
 
+/// 弹幕引擎缓存：按参数拼 key，参数不变就复用，避免每帧重排几千条弹幕
+final class DanmakuEngineCache: ObservableObject {
+    static let shared = DanmakuEngineCache()
+
+    private var cachedKey: String = ""
+    private var cached: DanmakuEngine = .empty
+
+    @Published private(set) var itemCount: Int = -1
+    @Published private(set) var canvasSize: String = "-"
+    @Published private(set) var clockText: String = "-"
+
+    private init() {}
+
+    func engine(comments: [DanmakuComment],
+                size: CGSize,
+                fontScale: Double,
+                speed: Double,
+                areaRatio: Double,
+                blocked: [String]) -> DanmakuEngine {
+        let key = "\(comments.count)|\(comments.first?.time ?? 0)|\(Int(size.width))x\(Int(size.height))|\(fontScale)|\(speed)|\(areaRatio)|\(blocked.joined(separator: ","))"
+        if key == cachedKey, !cached.items.isEmpty {
+            return cached
+        }
+        let built = DanmakuEngine(comments: comments,
+                                  size: size,
+                                  fontScale: fontScale,
+                                  speed: speed,
+                                  areaRatio: areaRatio,
+                                  blocked: blocked)
+        cached = built
+        cachedKey = key
+        let count = built.items.count
+        let sizeText = "\(Int(size.width))x\(Int(size.height))"
+        if itemCount != count || canvasSize != sizeText {
+            DispatchQueue.main.async { [weak self] in
+                self?.itemCount = count
+                self?.canvasSize = sizeText
+            }
+        }
+        return built
+    }
+
+    func noteTime(_ t: Double) {
+        let text = String(format: "%.1fs", t)
+        if clockText != text {
+            DispatchQueue.main.async { [weak self] in self?.clockText = text }
+        }
+    }
+
+    func reset() {
+        cachedKey = ""
+        cached = .empty
+    }
+}
+
 struct DanmakuOverlay: View {
     let player: AVPlayer
     let comments: [DanmakuComment]
@@ -459,8 +509,6 @@ struct DanmakuOverlay: View {
     var externalTime: (() -> Double)? = nil
 
     @ObservedObject private var prefs = DanmakuPrefs.shared
-    @State private var engine: DanmakuEngine = .empty
-    @State private var lastSize: CGSize = .zero
 
     private func currentSeconds() -> Double {
         if let externalTime {
@@ -478,69 +526,26 @@ struct DanmakuOverlay: View {
 
     var body: some View {
         GeometryReader { geo in
-            // 20fps 足够顺滑，且不会把主线程拖垮（30fps 会让视频起播变慢）
-            TimelineView(.periodic(from: .now, by: 1.0 / 20.0)) { _ in
-                Canvas { ctx, size in
-                    guard prefs.enabled, !engine.items.isEmpty else { return }
-                    let seconds = currentSeconds()
-                    guard seconds.isFinite, seconds >= 0 else { return }
-                    var canvas = ctx
-                    canvas.opacity = prefs.opacity
-                    engine.draw(&canvas, size: size, t: seconds + prefs.offset)
+            if prefs.enabled {
+                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { _ in
+                    Canvas { ctx, size in
+                        let eng = DanmakuEngineCache.shared.engine(comments: comments,
+                                                                   size: size,
+                                                                   fontScale: prefs.fontScale,
+                                                                   speed: prefs.speed,
+                                                                   areaRatio: prefs.areaRatio,
+                                                                   blocked: prefs.blockedList)
+                        guard !eng.items.isEmpty else { return }
+                        let seconds = currentSeconds()
+                        guard seconds.isFinite, seconds >= 0 else { return }
+                        var canvas = ctx
+                        canvas.opacity = prefs.opacity
+                        eng.draw(&canvas, size: size, t: seconds + prefs.offset)
+                    }
                 }
             }
-            .onAppear {
-                rebuild(geo.size)
-                retryRebuild(geo.size, left: 6)
-            }
-            .onChange(of: geo.size) { newValue in rebuild(newValue) }
-            .onChange(of: comments) { _ in rebuild(lastSize == .zero ? geo.size : lastSize) }
-            .onChange(of: prefs.fontScale) { _ in rebuild(lastSize) }
-            .onChange(of: prefs.speed) { _ in rebuild(lastSize) }
-            .onChange(of: prefs.areaRatio) { _ in rebuild(lastSize) }
-            .onChange(of: prefs.blockWords) { _ in rebuild(lastSize) }
         }
         .allowsHitTesting(false)
-    }
-
-    /// 兜底：若首次 rebuild 因尺寸为 0 或数据未到位没排出弹幕，每 0.6 秒重试，最多 6 次
-    private func retryRebuild(_ size: CGSize, left: Int) {
-        guard left > 0 else { return }
-        guard !comments.isEmpty else { return }
-        if !engine.items.isEmpty { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            if engine.items.isEmpty, !comments.isEmpty {
-                rebuild(lastSize == .zero ? size : lastSize)
-            }
-            retryRebuild(size, left: left - 1)
-        }
-    }
-
-    private func rebuild(_ size: CGSize) {
-        guard size.width > 1, size.height > 1 else {
-            NSLog("[DM] rebuild skipped size=%.0fx%.0f comments=%d", size.width, size.height, comments.count)
-            return
-        }
-        lastSize = size
-        engine = DanmakuEngine(comments: comments,
-                               size: size,
-                               fontScale: prefs.fontScale,
-                               speed: prefs.speed,
-                               areaRatio: prefs.areaRatio,
-                               blocked: prefs.blockedList)
-        let t = currentSeconds()
-        prefDebug(size: size, items: engine.items.count, t: t)
-        NSLog("[DM] rebuild size=%.0fx%.0f comments=%d items=%d playing=%d enabled=%d t=%.1f",
-              size.width, size.height, comments.count, engine.items.count,
-              isPlaying ? 1 : 0, prefs.enabled ? 1 : 0, t)
-    }
-
-    private func prefDebug(size: CGSize, items: Int, t: Double) {
-        let s = "\(Int(size.width))x\(Int(size.height))"
-        let ts = String(format: "%.1fs", t)
-        if prefs.debugItems != items { prefs.debugItems = items }
-        if prefs.debugSize != s { prefs.debugSize = s }
-        if prefs.debugTime != ts { prefs.debugTime = ts }
     }
 }
 
@@ -577,6 +582,7 @@ struct DanmakuSettingsSheet: View {
     var source: String? = nil
 
     @ObservedObject private var prefs = DanmakuPrefs.shared
+    @ObservedObject private var cache = DanmakuEngineCache.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -654,13 +660,13 @@ struct DanmakuSettingsSheet: View {
                     HStack {
                         Text("已排布")
                         Spacer()
-                        Text(prefs.debugItems < 0 ? "待渲染" : "\(prefs.debugItems) 条")
+                        Text(cache.itemCount < 0 ? "待渲染" : "\(cache.itemCount) 条")
                             .foregroundColor(.secondary)
                     }
                     HStack {
                         Text("画面区")
                         Spacer()
-                        Text("\(prefs.debugSize) · \(prefs.debugTime)")
+                        Text("\(cache.canvasSize)")
                             .foregroundColor(.secondary)
                     }
                 }
